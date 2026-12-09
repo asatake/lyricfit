@@ -1,0 +1,186 @@
+---
+source: lyricfit-core/tests/lyric_ja.rs
+expression: "analyze(\"今日は学校へ行った\")"
+---
+{
+  "accent_phrases": [
+    {
+      "accent": 1,
+      "words": {
+        "end": 2,
+        "start": 0
+      }
+    },
+    {
+      "accent": 0,
+      "words": {
+        "end": 4,
+        "start": 2
+      }
+    },
+    {
+      "accent": 3,
+      "words": {
+        "end": 6,
+        "start": 4
+      }
+    }
+  ],
+  "language": "ja",
+  "text": "今日は学校へ行った",
+  "units": [
+    {
+      "kind": "youon",
+      "text": "キョ",
+      "voiced": true,
+      "word": 0
+    },
+    {
+      "kind": "choon",
+      "text": "ー",
+      "voiced": true,
+      "word": 0
+    },
+    {
+      "kind": "normal",
+      "text": "ワ",
+      "voiced": true,
+      "word": 1
+    },
+    {
+      "kind": "normal",
+      "text": "ガ",
+      "voiced": true,
+      "word": 2
+    },
+    {
+      "kind": "sokuon",
+      "text": "ッ",
+      "voiced": true,
+      "word": 2
+    },
+    {
+      "kind": "normal",
+      "text": "コ",
+      "voiced": true,
+      "word": 2
+    },
+    {
+      "kind": "choon",
+      "text": "ー",
+      "voiced": true,
+      "word": 2
+    },
+    {
+      "kind": "normal",
+      "text": "エ",
+      "voiced": true,
+      "word": 3
+    },
+    {
+      "kind": "normal",
+      "text": "イ",
+      "voiced": true,
+      "word": 4
+    },
+    {
+      "kind": "sokuon",
+      "text": "ッ",
+      "voiced": true,
+      "word": 4
+    },
+    {
+      "kind": "normal",
+      "text": "タ",
+      "voiced": true,
+      "word": 5
+    }
+  ],
+  "warnings": [],
+  "words": [
+    {
+      "class": "content",
+      "pos": "名詞,副詞可能,*,*",
+      "reading": "キョウ",
+      "span": {
+        "end": 2,
+        "start": 0
+      },
+      "surface": "今日",
+      "units": {
+        "end": 2,
+        "start": 0
+      }
+    },
+    {
+      "class": "particle",
+      "pos": "助詞,係助詞,*,*",
+      "reading": "ハ",
+      "span": {
+        "end": 3,
+        "start": 2
+      },
+      "surface": "は",
+      "units": {
+        "end": 3,
+        "start": 2
+      }
+    },
+    {
+      "class": "content",
+      "pos": "名詞,一般,*,*",
+      "reading": "ガッコウ",
+      "span": {
+        "end": 5,
+        "start": 3
+      },
+      "surface": "学校",
+      "units": {
+        "end": 7,
+        "start": 3
+      }
+    },
+    {
+      "class": "particle",
+      "pos": "助詞,格助詞,一般,*",
+      "reading": "ヘ",
+      "span": {
+        "end": 6,
+        "start": 5
+      },
+      "surface": "へ",
+      "units": {
+        "end": 8,
+        "start": 7
+      }
+    },
+    {
+      "class": "content",
+      "pos": "動詞,自立,*,*",
+      "reading": "イッ",
+      "span": {
+        "end": 8,
+        "start": 6
+      },
+      "surface": "行っ",
+      "units": {
+        "end": 10,
+        "start": 8
+      }
+    },
+    {
+      "class": "aux_verb",
+      "pos": "助動詞,*,*,*",
+      "reading": "タ",
+      "span": {
+        "end": 9,
+        "start": 8
+      },
+      "surface": "た",
+      "units": {
+        "end": 11,
+        "start": 10
+      }
+    }
+  ]
+}
