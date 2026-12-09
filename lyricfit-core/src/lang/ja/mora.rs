@@ -21,6 +21,15 @@ pub fn unit_text(mora_enum: MoraEnum) -> String {
     .to_string()
 }
 
+/// 単独の小書き文字（ャュョァィゥェォ）の発音か。語頭に出ると誤分割の目印になる。
+pub fn is_small_kana(text: &str) -> bool {
+    let mut chars = text.chars();
+    matches!(
+        (chars.next(), chars.next()),
+        (Some(c), None) if matches!(c, 'ャ' | 'ュ' | 'ョ') || SMALL_VOWEL_SECOND.contains(&c)
+    )
+}
+
 /// モーラの種別。
 ///
 /// 拗音と小書き母音は列挙子が多いため、発音の 2 文字目で判定する。

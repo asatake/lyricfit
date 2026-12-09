@@ -707,6 +707,7 @@ dependencies = [
  "insta",
  "jpreprocess",
  "jpreprocess-core",
+ "jpreprocess-njd",
  "lyricfit-jdic",
  "midly",
  "schemars",
