@@ -1,6 +1,10 @@
 //! SMF からボーカルメロディを取り出し、フレーズ・強拍・capacity を求める。
 
+#[allow(dead_code)]
+mod meter;
 mod options;
+#[allow(dead_code)]
+mod smf;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
