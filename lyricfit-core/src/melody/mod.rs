@@ -2,6 +2,8 @@
 
 #[allow(dead_code)]
 mod meter;
+#[allow(dead_code)]
+mod mono;
 mod options;
 #[allow(dead_code)]
 mod smf;

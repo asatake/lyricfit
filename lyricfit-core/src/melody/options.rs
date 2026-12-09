@@ -217,3 +217,14 @@ impl AnalyzeOptions {
         Ok(())
     }
 }
+
+/// 4 分音符単位の長さを tick に直す。負数・非有限は 0 になる。
+pub(crate) fn quarters_to_ticks(quarters: f64, ppq: u16) -> u64 {
+    let v = (quarters * f64::from(ppq)).round();
+    if v.is_finite() && v > 0.0 {
+        // f64 から u64 への `as` は範囲外を飽和させるので panic しない
+        v as u64
+    } else {
+        0
+    }
+}
