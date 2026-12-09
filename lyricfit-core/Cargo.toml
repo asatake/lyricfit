@@ -6,3 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+
+[dev-dependencies]
+# フェーズ 0 のスパイク（examples/accent_probe.rs）専用。本採用はフェーズ 2 で決める。
+jpreprocess = { version = "0.17", features = ["naist-jdic"] }
