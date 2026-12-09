@@ -235,6 +235,8 @@ pub struct ExporterRegistry { /* id -> Box<dyn Exporter> */ }
 
 コード案: `MORA_OVERFLOW`、`MORA_UNDERFLOW`、`PARTICLE_ON_STRONG_BEAT`、`CLOSED_SYLLABLE_ON_LONG_NOTE`、`WORD_SPLIT_ACROSS_PHRASE`、`ACCENT_CONTOUR_MISMATCH`、`PACK_USED`、`SPLIT_USED`、`UNKNOWN_WORD`、`MISSING_REQUIRED_PHRASE`、`ENGLISH_STRESS_MISMATCH`。
 
+`note_idx` は、Melody の `idx`（曲全体での音符の通し番号）を使う。
+
 LLM が直しやすいよう、必ず位置（フレーズ、音符、モーラ）と、直し方のヒントを日本語で添える。
 
 ### 5.4 アクセントとメロディの照合
@@ -361,6 +363,8 @@ Go と Rust を比較して、Rust を選んだ。決め手は日本語のアク
 - 辞書を埋め込むと、実行ファイルは release で約 48 MB になる（Linux で計測）。Windows・macOS でのビルドは未確認。
 - jpreprocess に渡す前の入力の扱い。入力は全角化され、数字は漢数字になるため、元の文字列の位置との対応を自前で持つ必要がある。英字は片仮名の読みになるため、日英混在の行は先に英語の語を切り出す。
 - 未知語の検出。辞書にない漢字は警告なしに読点（モーラ数 0）になり、辞書にないかな列は誤って分割される。`UNKNOWN_WORD` の判定方法をフェーズ 2 で決める。
+- 弱起（小節線の前から始まるフレーズ）と、最大小節数による分割。分割は音符の鳴り始めの小節で決めるため、弱起の音は前のフレーズに残る。弱起で始まるフレーズは、弱起の小節から数えるため、次の分割が 1 小節早くなる。fixtures/public の曲で確かめ、必要なら規則を変える。
+- capacity と long の既定値の妥当性。生成した旋律では、8 分音符以上の音符がすべて 2 モーラ分と数えられ、`max` がほぼ `typical` の 2 倍になる。4 分音符以上を long とするため、多くの音符が long になる。フェーズ 3 の評価で、`capacity.min_mora_quarters` と `long_quarters` を調整する。
 - SMF のトラック名と歌詞テキストの文字コード。midly は歌詞メタイベント（`MetaMessage::Lyric`）をバイト列のまま読み書きできるが、日本の DAW の SMF は Shift_JIS のことがある。いまはトラック名を UTF-8 として読み、読めない部分は置き換えている。歌詞付き SMF の書き出し（フェーズ 7）までに、読み書きの文字コードを決める。
 - 各 DAW（Cubase、Logic、Fender Studio Pro、Pro Tools）が、歌詞付き SMF を取り込めるか。特に Pro Tools は怪しい。
 - MusicXML で、詰め込み、分割によるリズム変更と、延ばし（hold）をどう表現するか。ソフトごとの読み込み結果（Synthesizer V Studio 2、VOICEVOX、CeVIO AI）の確認。
