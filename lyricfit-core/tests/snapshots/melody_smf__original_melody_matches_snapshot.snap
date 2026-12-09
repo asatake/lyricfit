@@ -1,0 +1,336 @@
+---
+source: lyricfit-core/tests/melody_smf.rs
+expression: melody
+---
+{
+  "ppq": 480,
+  "track": {
+    "index": 1,
+    "name": "Vocal"
+  },
+  "tempo": [
+    {
+      "tick": 0,
+      "bpm": 100.0
+    },
+    {
+      "tick": 7680,
+      "bpm": 125.0
+    }
+  ],
+  "time_signatures": [
+    {
+      "tick": 0,
+      "num": 4,
+      "den": 4
+    },
+    {
+      "tick": 7680,
+      "num": 3,
+      "den": 4
+    }
+  ],
+  "phrases": [
+    {
+      "id": 0,
+      "bar": 1,
+      "start_tick": 0,
+      "end_tick": 2880,
+      "notes": [
+        {
+          "idx": 0,
+          "tick": 0,
+          "dur": 480,
+          "pitch": 64,
+          "bar": 1,
+          "beat": "strong",
+          "syncopated": false,
+          "long": true,
+          "high": false
+        },
+        {
+          "idx": 1,
+          "tick": 480,
+          "dur": 480,
+          "pitch": 67,
+          "bar": 1,
+          "beat": "weak",
+          "syncopated": false,
+          "long": true,
+          "high": true
+        },
+        {
+          "idx": 2,
+          "tick": 960,
+          "dur": 240,
+          "pitch": 69,
+          "bar": 1,
+          "beat": "medium",
+          "syncopated": false,
+          "long": false,
+          "high": true
+        },
+        {
+          "idx": 3,
+          "tick": 1200,
+          "dur": 240,
+          "pitch": 67,
+          "bar": 1,
+          "beat": "weak",
+          "syncopated": false,
+          "long": false,
+          "high": true
+        },
+        {
+          "idx": 4,
+          "tick": 1440,
+          "dur": 480,
+          "pitch": 64,
+          "bar": 1,
+          "beat": "weak",
+          "syncopated": false,
+          "long": true,
+          "high": false
+        },
+        {
+          "idx": 5,
+          "tick": 1920,
+          "dur": 960,
+          "pitch": 62,
+          "bar": 2,
+          "beat": "strong",
+          "syncopated": false,
+          "long": true,
+          "high": false
+        }
+      ],
+      "capacity": {
+        "min": 4,
+        "typical": 6,
+        "max": 12
+      }
+    },
+    {
+      "id": 1,
+      "bar": 3,
+      "start_tick": 3840,
+      "end_tick": 7680,
+      "notes": [
+        {
+          "idx": 6,
+          "tick": 3840,
+          "dur": 480,
+          "pitch": 67,
+          "bar": 3,
+          "beat": "strong",
+          "syncopated": false,
+          "long": true,
+          "high": false
+        },
+        {
+          "idx": 7,
+          "tick": 4320,
+          "dur": 480,
+          "pitch": 69,
+          "bar": 3,
+          "beat": "weak",
+          "syncopated": false,
+          "long": true,
+          "high": false
+        },
+        {
+          "idx": 8,
+          "tick": 4800,
+          "dur": 480,
+          "pitch": 72,
+          "bar": 3,
+          "beat": "medium",
+          "syncopated": false,
+          "long": true,
+          "high": true
+        },
+        {
+          "idx": 9,
+          "tick": 5280,
+          "dur": 240,
+          "pitch": 71,
+          "bar": 3,
+          "beat": "weak",
+          "syncopated": false,
+          "long": false,
+          "high": true
+        },
+        {
+          "idx": 10,
+          "tick": 5520,
+          "dur": 720,
+          "pitch": 72,
+          "bar": 3,
+          "beat": "strong",
+          "syncopated": true,
+          "long": true,
+          "high": true
+        },
+        {
+          "idx": 11,
+          "tick": 6240,
+          "dur": 480,
+          "pitch": 69,
+          "bar": 4,
+          "beat": "weak",
+          "syncopated": false,
+          "long": true,
+          "high": false
+        },
+        {
+          "idx": 12,
+          "tick": 6720,
+          "dur": 480,
+          "pitch": 67,
+          "bar": 4,
+          "beat": "medium",
+          "syncopated": false,
+          "long": true,
+          "high": false
+        },
+        {
+          "idx": 13,
+          "tick": 7200,
+          "dur": 480,
+          "pitch": 64,
+          "bar": 4,
+          "beat": "weak",
+          "syncopated": false,
+          "long": true,
+          "high": false
+        }
+      ],
+      "capacity": {
+        "min": 7,
+        "typical": 8,
+        "max": 16
+      }
+    },
+    {
+      "id": 2,
+      "bar": 5,
+      "start_tick": 8160,
+      "end_tick": 12000,
+      "notes": [
+        {
+          "idx": 14,
+          "tick": 8160,
+          "dur": 480,
+          "pitch": 62,
+          "bar": 5,
+          "beat": "weak",
+          "syncopated": false,
+          "long": true,
+          "high": false
+        },
+        {
+          "idx": 15,
+          "tick": 8640,
+          "dur": 480,
+          "pitch": 64,
+          "bar": 5,
+          "beat": "weak",
+          "syncopated": false,
+          "long": true,
+          "high": true
+        },
+        {
+          "idx": 16,
+          "tick": 9120,
+          "dur": 1440,
+          "pitch": 65,
+          "bar": 6,
+          "beat": "strong",
+          "syncopated": false,
+          "long": true,
+          "high": true
+        },
+        {
+          "idx": 17,
+          "tick": 10560,
+          "dur": 240,
+          "pitch": 65,
+          "bar": 7,
+          "beat": "strong",
+          "syncopated": false,
+          "long": false,
+          "high": true
+        },
+        {
+          "idx": 18,
+          "tick": 10800,
+          "dur": 240,
+          "pitch": 64,
+          "bar": 7,
+          "beat": "weak",
+          "syncopated": false,
+          "long": false,
+          "high": true
+        },
+        {
+          "idx": 19,
+          "tick": 11040,
+          "dur": 480,
+          "pitch": 62,
+          "bar": 7,
+          "beat": "weak",
+          "syncopated": false,
+          "long": true,
+          "high": false
+        },
+        {
+          "idx": 20,
+          "tick": 11520,
+          "dur": 480,
+          "pitch": 60,
+          "bar": 7,
+          "beat": "weak",
+          "syncopated": false,
+          "long": true,
+          "high": false
+        }
+      ],
+      "capacity": {
+        "min": 6,
+        "typical": 7,
+        "max": 14
+      }
+    },
+    {
+      "id": 3,
+      "bar": 8,
+      "start_tick": 12960,
+      "end_tick": 13440,
+      "notes": [
+        {
+          "idx": 21,
+          "tick": 12960,
+          "dur": 480,
+          "pitch": 67,
+          "bar": 8,
+          "beat": "weak",
+          "syncopated": false,
+          "long": true,
+          "high": false
+        }
+      ],
+      "capacity": {
+        "min": 1,
+        "typical": 1,
+        "max": 2
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "SHORT_NOTE_DROPPED",
+      "message": "短すぎる音符を 1 個捨てました",
+      "tick": 100
+    }
+  ]
+}
