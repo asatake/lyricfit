@@ -1,11 +1,9 @@
 //! SMF からボーカルメロディを取り出し、フレーズ・強拍・capacity を求める。
 
-#[allow(dead_code)]
 mod meter;
-#[allow(dead_code)]
 mod mono;
 mod options;
-#[allow(dead_code)]
+mod phrase;
 mod smf;
 
 use schemars::JsonSchema;
@@ -144,4 +142,36 @@ pub struct Melody {
     pub time_signatures: Vec<TimeSignatureChange>,
     pub phrases: Vec<Phrase>,
     pub warnings: Vec<MelodyWarning>,
+}
+
+/// SMF のバイト列からボーカルメロディを解析する。
+///
+/// ファイルの読み込みは呼び出し側が行う。
+pub fn analyze_smf(data: &[u8], opts: &AnalyzeOptions) -> Result<Melody, MelodyError> {
+    opts.validate()?;
+    let smf = smf::read_smf(data, opts)?;
+    let (notes, mono_warnings) = mono::reduce(smf.notes, smf.ppq, opts);
+    if notes.is_empty() {
+        return Err(MelodyError::NoNotes);
+    }
+
+    let meter = meter::MeterMap::new(
+        &smf.time_signatures,
+        smf.ppq,
+        options::quarters_to_ticks(opts.beat_tolerance_quarters, smf.ppq),
+        options::quarters_to_ticks(opts.syncopation_max_quarters, smf.ppq),
+        &opts.meter_patterns,
+    );
+    let phrases = phrase::build_phrases(&notes, &meter, smf.ppq, opts);
+
+    let mut warnings = smf.warnings;
+    warnings.extend(mono_warnings);
+    Ok(Melody {
+        ppq: smf.ppq,
+        track: smf.track,
+        tempo: smf.tempo,
+        time_signatures: smf.time_signatures,
+        phrases,
+        warnings,
+    })
 }
