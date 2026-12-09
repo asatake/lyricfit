@@ -29,7 +29,7 @@ DAW から書き出した MIDI（SMF）のボーカルメロディを解析し�
   - `lyricfit-mcp`: MCP サーバー（bin）。core を呼ぶだけの薄い層にする
 - 採用候補の依存。バージョンと API は、使う前に Context7 などで最新を確認すること
   - `midly`: SMF の読み書き
-  - `jpreprocess`: 日本語の読みとアクセント（OpenJTalk の Rust 実装）。`naist-jdic` feature で辞書を埋め込む
+  - `jpreprocess`: 日本語の読みとアクセント（OpenJTalk の Rust 実装）。`naist-jdic` feature で辞書を埋め込む。ただし、この feature はビルド時に辞書をネットワークから取得するため、扱いはフェーズ 2 で決める（`docs/spike-jpreprocess.md`）
   - `rmcp`: 公式の Rust MCP SDK（server、transport-io、macros）
   - `serde`、`serde_json`、`schemars`、`thiserror`。`anyhow` は bin でのみ使う
   - 英語は CMUdict を自前のパーサーで埋め込む。既存 crate は更新が古いため、使わない方向
