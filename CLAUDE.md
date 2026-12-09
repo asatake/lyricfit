@@ -27,9 +27,10 @@ DAW から書き出した MIDI（SMF）のボーカルメロディを解析し�
 - crate 構成
   - `lyricfit-core`: SMF 解析、言語処理（モーラ、音節、アクセント）、整列（動的計画法）、検証
   - `lyricfit-mcp`: MCP サーバー（bin）。core を呼ぶだけの薄い層にする
+  - `lyricfit-jdic`: 同梱した naist-jdic（ビルド済み）を展開して埋め込むだけの crate
 - 採用候補の依存。バージョンと API は、使う前に Context7 などで最新を確認すること
   - `midly`: SMF の読み書き
-  - `jpreprocess`: 日本語の読みとアクセント（OpenJTalk の Rust 実装）。`naist-jdic` feature は使わない（ビルド時に辞書をネットワークから取得するため）。ビルド済みの辞書をリポジトリに置き、自前で埋め込む（`docs/spike-jpreprocess.md` の案 B）
+  - `jpreprocess`: 日本語の読みとアクセント（OpenJTalk の Rust 実装）。`naist-jdic` feature は使わない（ビルド時に辞書をネットワークから取得するため）。ビルド済みの辞書を `lyricfit-jdic` に置いて埋め込む（design.md 5.1）。辞書との互換のため版を固定している
   - `rmcp`: 公式の Rust MCP SDK（server、transport-io、macros）
   - `serde`、`serde_json`、`schemars`、`thiserror`。`anyhow` は bin でのみ使う
   - 英語は CMUdict を自前のパーサーで埋め込む。既存 crate は更新が古いため、使わない方向
