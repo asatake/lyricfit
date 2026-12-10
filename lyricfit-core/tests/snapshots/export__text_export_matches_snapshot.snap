@@ -1,0 +1,15 @@
+---
+source: lyricfit-core/tests/export.rs
+expression: "export(\"text\", &Value::Null)"
+---
+[phrase 0 | bar 1]
+飴を渡す
+ア メ ヲ ワ タ ス
+
+[phrase 1 | bar 2]
+Twinkle twinkle
+Twin kle twin kle
+
+[phrase 2 | bar 3]
+
+_ _

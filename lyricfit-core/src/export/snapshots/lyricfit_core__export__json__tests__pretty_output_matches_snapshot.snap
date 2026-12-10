@@ -1,0 +1,130 @@
+---
+source: lyricfit-core/src/export/json.rs
+expression: "run(&Value::Null)"
+---
+{
+  "language": "ja",
+  "ppq": 480,
+  "tempo": [
+    {
+      "tick": 0,
+      "bpm": 120.0
+    }
+  ],
+  "time_signatures": [
+    {
+      "tick": 0,
+      "num": 4,
+      "den": 4
+    }
+  ],
+  "notes": [
+    {
+      "phrase": 0,
+      "idx": 0,
+      "bar": 1,
+      "tick": 0,
+      "dur": 480,
+      "pitch": 60,
+      "lyric": {
+        "surface": "空",
+        "reading": "そ",
+        "kind": "normal",
+        "syllabic": "begin",
+        "lang": "ja"
+      }
+    },
+    {
+      "phrase": 0,
+      "idx": 1,
+      "bar": 1,
+      "tick": 480,
+      "dur": 480,
+      "pitch": 60,
+      "lyric": {
+        "surface": "",
+        "reading": "ら",
+        "kind": "normal",
+        "syllabic": "end",
+        "lang": "ja"
+      }
+    },
+    {
+      "phrase": 0,
+      "idx": 2,
+      "bar": 1,
+      "tick": 960,
+      "dur": 480,
+      "pitch": 60,
+      "lyric": {
+        "surface": "",
+        "reading": "",
+        "kind": "hold",
+        "syllabic": null,
+        "lang": "ja"
+      }
+    },
+    {
+      "phrase": 0,
+      "idx": 3,
+      "bar": 1,
+      "tick": 1440,
+      "dur": 480,
+      "pitch": 60,
+      "lyric": {
+        "surface": "",
+        "reading": "",
+        "kind": "rest",
+        "syllabic": null,
+        "lang": "ja"
+      }
+    },
+    {
+      "phrase": 1,
+      "idx": 0,
+      "bar": 2,
+      "tick": 1920,
+      "dur": 480,
+      "pitch": 60,
+      "lyric": {
+        "surface": "a, \"b\"",
+        "reading": "あ",
+        "kind": "normal",
+        "syllabic": "single",
+        "lang": "ja"
+      }
+    },
+    {
+      "phrase": 1,
+      "idx": 1,
+      "bar": 2,
+      "tick": 2400,
+      "dur": 480,
+      "pitch": 60,
+      "lyric": {
+        "surface": "",
+        "reading": "い",
+        "kind": "split_continuation",
+        "syllabic": null,
+        "lang": "ja"
+      }
+    },
+    {
+      "phrase": 1,
+      "idx": 2,
+      "bar": 2,
+      "tick": 2880,
+      "dur": 480,
+      "pitch": 60,
+      "lyric": null
+    }
+  ],
+  "warnings": [
+    {
+      "code": "RHYTHM_CHANGED_BY_SPLIT",
+      "phrase": 1,
+      "note_idx": 0,
+      "message": "フレーズ 1: 分割しました。"
+    }
+  ]
+}

@@ -1,0 +1,192 @@
+---
+source: lyricfit-core/tests/export.rs
+expression: "export(\"json\", &Value::Null)"
+---
+{
+  "language": "ja",
+  "ppq": 480,
+  "tempo": [
+    {
+      "tick": 0,
+      "bpm": 120.0
+    }
+  ],
+  "time_signatures": [
+    {
+      "tick": 0,
+      "num": 4,
+      "den": 4
+    }
+  ],
+  "notes": [
+    {
+      "phrase": 0,
+      "idx": 0,
+      "bar": 1,
+      "tick": 0,
+      "dur": 240,
+      "pitch": 60,
+      "lyric": {
+        "surface": "飴",
+        "reading": "ア",
+        "kind": "normal",
+        "syllabic": "begin",
+        "lang": "ja"
+      }
+    },
+    {
+      "phrase": 0,
+      "idx": 1,
+      "bar": 1,
+      "tick": 240,
+      "dur": 240,
+      "pitch": 62,
+      "lyric": {
+        "surface": "",
+        "reading": "メ",
+        "kind": "normal",
+        "syllabic": "end",
+        "lang": "ja"
+      }
+    },
+    {
+      "phrase": 0,
+      "idx": 2,
+      "bar": 1,
+      "tick": 480,
+      "dur": 240,
+      "pitch": 64,
+      "lyric": {
+        "surface": "を",
+        "reading": "ヲ",
+        "kind": "normal",
+        "syllabic": "single",
+        "lang": "ja"
+      }
+    },
+    {
+      "phrase": 0,
+      "idx": 3,
+      "bar": 1,
+      "tick": 720,
+      "dur": 240,
+      "pitch": 62,
+      "lyric": {
+        "surface": "渡す",
+        "reading": "ワ",
+        "kind": "normal",
+        "syllabic": "begin",
+        "lang": "ja"
+      }
+    },
+    {
+      "phrase": 0,
+      "idx": 4,
+      "bar": 1,
+      "tick": 960,
+      "dur": 240,
+      "pitch": 64,
+      "lyric": {
+        "surface": "",
+        "reading": "タ",
+        "kind": "normal",
+        "syllabic": "middle",
+        "lang": "ja"
+      }
+    },
+    {
+      "phrase": 0,
+      "idx": 5,
+      "bar": 1,
+      "tick": 1200,
+      "dur": 240,
+      "pitch": 65,
+      "lyric": {
+        "surface": "",
+        "reading": "ス",
+        "kind": "normal",
+        "syllabic": "end",
+        "lang": "ja"
+      }
+    },
+    {
+      "phrase": 1,
+      "idx": 6,
+      "bar": 2,
+      "tick": 2400,
+      "dur": 480,
+      "pitch": 60,
+      "lyric": {
+        "surface": "Twinkle",
+        "reading": "Twin",
+        "kind": "normal",
+        "syllabic": "begin",
+        "lang": "en"
+      }
+    },
+    {
+      "phrase": 1,
+      "idx": 7,
+      "bar": 2,
+      "tick": 2880,
+      "dur": 480,
+      "pitch": 60,
+      "lyric": {
+        "surface": "",
+        "reading": "kle",
+        "kind": "normal",
+        "syllabic": "end",
+        "lang": "en"
+      }
+    },
+    {
+      "phrase": 1,
+      "idx": 8,
+      "bar": 2,
+      "tick": 3360,
+      "dur": 480,
+      "pitch": 67,
+      "lyric": {
+        "surface": "twinkle",
+        "reading": "twin",
+        "kind": "normal",
+        "syllabic": "begin",
+        "lang": "en"
+      }
+    },
+    {
+      "phrase": 1,
+      "idx": 9,
+      "bar": 3,
+      "tick": 3840,
+      "dur": 480,
+      "pitch": 67,
+      "lyric": {
+        "surface": "",
+        "reading": "kle",
+        "kind": "normal",
+        "syllabic": "end",
+        "lang": "en"
+      }
+    },
+    {
+      "phrase": 2,
+      "idx": 10,
+      "bar": 3,
+      "tick": 5280,
+      "dur": 480,
+      "pitch": 69,
+      "lyric": null
+    },
+    {
+      "phrase": 2,
+      "idx": 11,
+      "bar": 4,
+      "tick": 5760,
+      "dur": 480,
+      "pitch": 69,
+      "lyric": null
+    }
+  ],
+  "warnings": []
+}
