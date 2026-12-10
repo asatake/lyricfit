@@ -5,6 +5,7 @@
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use lyricfit_core::align::{self, AlignOptions, CheckResult, LineInput};
 use lyricfit_core::export::{AlignedScore, ExportError, ExportSink, ExporterRegistry};
@@ -176,13 +177,16 @@ impl ExportSink for DirSink {
         if self.overwrite {
             // 上の確認の後にリンクへ差し替えられても、その先を書き換えないよう、
             // 一時ファイルに書いてから rename で置き換える（rename はリンク自体を置き換える）
+            // 同じ出力先への書き出しが同時に走っても衝突しないよう、呼び出しごとに名前を変える
             let tmp = self.dir.join(format!(
-                ".{}.{extension}.{}.tmp",
+                ".{}.{extension}.{}-{}.tmp",
                 self.stem,
-                std::process::id()
+                std::process::id(),
+                TMP_SEQ.fetch_add(1, Ordering::Relaxed)
             ));
-            let written = write_new(&tmp, bytes).and_then(|()| fs::rename(&tmp, &path));
-            if let Err(e) = written {
+            // 作れなかった一時ファイルは他の処理のものかもしれないので、消すのは作れた後だけにする
+            write_new(&tmp, bytes).map_err(|e| io_error(&path, &e))?;
+            if let Err(e) = fs::rename(&tmp, &path) {
                 let _ = fs::remove_file(&tmp);
                 return Err(io_error(&path, &e));
             }
@@ -203,6 +207,9 @@ impl ExportSink for DirSink {
         Ok(path.display().to_string())
     }
 }
+
+/// 一時ファイル名の連番。プロセス ID だけでは、同じプロセス内の同時の書き出しを区別できない。
+static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// 新規に作って書く。書き込みに失敗したら、作ったファイルを消して不完全な出力を残さない。
 fn write_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
@@ -483,6 +490,37 @@ mod tests {
         let mut params = export_params(path_source(dir.path()), dir.path());
         params.overwrite = true;
         assert!(export(&analyzer, &registry, params).is_ok());
+    }
+
+    #[test]
+    fn concurrent_overwrites_of_the_same_file_all_succeed() {
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().to_path_buf();
+        let handles: Vec<_> = (0..8)
+            .map(|t| {
+                let out = out.clone();
+                std::thread::spawn(move || {
+                    let mut sink = DirSink {
+                        dir: out,
+                        stem: "same".into(),
+                        overwrite: true,
+                    };
+                    (0..20)
+                        .map(|i| sink.write_file("csv", format!("{t}-{i}").as_bytes()))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        for h in handles {
+            for r in h.join().unwrap() {
+                assert!(r.is_ok(), "{r:?}");
+            }
+        }
+        let names: Vec<_> = fs::read_dir(&out)
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(names, vec![std::ffi::OsString::from("same.csv")]);
     }
 
     #[cfg(unix)]
