@@ -453,6 +453,18 @@ mod tests {
     }
 
     #[test]
+    fn forced_hold_is_reported_even_with_zero_weight() {
+        let notes: Vec<_> = (0..2).map(|i| note(i, Weak, 60)).collect();
+        let mut opts = AlignOptions::default();
+        opts.costs.melisma_forced = 0.0;
+        let r = check(phrase_of(notes), plain_line(&["ア"]), &opts);
+        assert_eq!(r.lines[0].segments[1].kind, SegmentKind::Hold);
+        assert_eq!(codes(&r), vec![ViolationCode::MoraUnderflow]);
+        assert_eq!(r.violations[0].severity, Severity::Warn);
+        assert_eq!(r.violations[0].note_idx, Some(1));
+    }
+
+    #[test]
     fn empty_note_and_unit_lists_do_not_panic() {
         let opts = AlignOptions::default();
         let r = check(phrase_of(vec![]), plain_line(&[]), &opts);

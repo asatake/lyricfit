@@ -254,12 +254,14 @@ impl Builder<'_> {
         let mut rests = Vec::new();
         let mut forced = Vec::new();
         for s in &path.steps {
-            let Some(idx) = self.note_idx(s.note) else {
+            let Some(note) = self.phrase.notes.get(s.note) else {
                 continue;
             };
+            let idx = note.idx;
             match s.kind {
                 Kind::Rest => rests.push((s.note, idx)),
-                Kind::Hold if s.cost.melisma_forced > 0.0 => forced.push((s.note, idx)),
+                // 係数は経路の選び方にだけ効かせる。係数を 0 にしても違反は音符の性質で出す
+                Kind::Hold if !note.melisma_candidate => forced.push((s.note, idx)),
                 _ => {}
             }
         }
