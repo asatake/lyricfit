@@ -243,7 +243,7 @@ fn tools_work_end_to_end_over_stdio() {
         .iter()
         .filter_map(|f| f["id"].as_str())
         .collect();
-    assert_eq!(ids, ["csv", "json", "text"]);
+    assert_eq!(ids, ["csv", "json", "musicxml", "text"]);
 
     let export_args = json!({
         "midi_path": midi,

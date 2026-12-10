@@ -1,0 +1,9 @@
+---
+source: lyricfit-core/tests/fixtures_public.rs
+expression: summary(&aligned)
+---
+phrase 0: Twin kle twin kle lit tle star How I won der what you are
+phrase 1: Up a bove the world so high Like a dia mond in the sky
+phrase 2: Twin kle twin kle lit tle star How I won der what you are
+violations:
+  (none)

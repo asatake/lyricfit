@@ -8,5 +8,5 @@ phrase,idx,tick,dur,pitch,kind,surface,reading,syllabic,lang
 0,2,960,480,60,hold,,,,ja
 0,3,1440,480,60,rest,,,,ja
 1,0,1920,480,60,normal,"a, ""b""",あ,single,ja
-1,1,2400,480,60,split_continuation,,い,,ja
+1,1,2400,480,60,split_continuation,,い,end,ja
 1,2,2880,480,60,,,,,

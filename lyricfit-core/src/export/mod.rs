@@ -5,6 +5,8 @@
 
 mod csv;
 mod json;
+mod kana;
+mod musicxml;
 mod score;
 mod text;
 
@@ -18,6 +20,7 @@ use thiserror::Error;
 
 pub use csv::CsvExporter;
 pub use json::{JsonExporter, JsonOptions};
+pub use musicxml::{HoldStyle, JapaneseScript, MusicXmlExporter, MusicXmlOptions, UnsungNotes};
 pub use score::{AlignedNote, AlignedScore, NoteLyric, ScoreWarning, ScoreWarningCode, Syllabic};
 pub use text::TextExporter;
 
@@ -32,6 +35,8 @@ pub enum ExportError {
     Io(String),
     #[error("データの変換に失敗しました: {0}")]
     Serialize(String),
+    #[error("この形式では書き出せない入力です: {0}")]
+    Unsupported(String),
 }
 
 /// 形式が表現できる情報。
@@ -118,12 +123,13 @@ impl ExporterRegistry {
         Self::default()
     }
 
-    /// json、csv、text を登録した登録簿。
+    /// json、csv、text、musicxml を登録した登録簿。
     pub fn with_builtin() -> Self {
         let mut r = Self::new();
         r.register(Box::new(JsonExporter));
         r.register(Box::new(CsvExporter));
         r.register(Box::new(TextExporter));
+        r.register(Box::new(MusicXmlExporter));
         r
     }
 
@@ -263,7 +269,12 @@ pub(crate) mod testutil {
                     1920,
                     Some(("a, \"b\"", "あ", Normal, Some(Syllabic::Single))),
                 ),
-                note(1, 1, 2400, Some(("", "い", SplitContinuation, None))),
+                note(
+                    1,
+                    1,
+                    2400,
+                    Some(("", "い", SplitContinuation, Some(Syllabic::End))),
+                ),
                 note(1, 2, 2880, None),
             ],
             warnings: vec![ScoreWarning {
@@ -289,7 +300,7 @@ mod tests {
             .into_iter()
             .map(|i| i.id)
             .collect();
-        assert_eq!(ids, vec!["csv", "json", "text"]);
+        assert_eq!(ids, vec!["csv", "json", "musicxml", "text"]);
     }
 
     #[test]

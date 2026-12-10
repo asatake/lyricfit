@@ -39,7 +39,7 @@ pub struct NoteLyric {
     pub surface: String,
     pub reading: String,
     pub kind: SegmentKind,
-    /// `kind` が `normal` のときだけ
+    /// `kind` が `normal` または `split_continuation` のときだけ
     pub syllabic: Option<Syllabic>,
     pub lang: Language,
 }
@@ -164,7 +164,7 @@ fn lyric_of(line: &LineResult, seg: &Segment) -> NoteLyric {
         .and_then(|&i| word_of(i))
         .map_or(analysis.language, |w| w.lang);
     let syllabic = match (seg.kind, seg.units.first(), seg.units.last()) {
-        (SegmentKind::Normal, Some(&first), Some(&last)) => {
+        (SegmentKind::Normal | SegmentKind::SplitContinuation, Some(&first), Some(&last)) => {
             let starts = word_of(first).is_none_or(|w| w.units.start == first);
             let ends = word_of(last).is_none_or(|w| w.units.end == last + 1);
             Some(match (starts, ends) {
@@ -399,7 +399,7 @@ mod tests {
     }
 
     #[test]
-    fn hold_split_and_rest_have_no_syllabic() {
+    fn hold_and_rest_have_no_syllabic() {
         let line = analysis(&[("ab", &["a", "b"])]);
         let segs = vec![
             seg(0, SegmentKind::Normal, &[0], "a", "ab"),
@@ -416,7 +416,10 @@ mod tests {
             .iter()
             .map(|n| n.lyric.as_ref().and_then(|l| l.syllabic))
             .collect();
-        assert_eq!(syllabics, vec![Some(Syllabic::Begin), None, None, None]);
+        assert_eq!(
+            syllabics,
+            vec![Some(Syllabic::Begin), Some(Syllabic::End), None, None]
+        );
         let kinds: Vec<_> = s
             .notes
             .iter()
@@ -429,6 +432,31 @@ mod tests {
                 SegmentKind::SplitContinuation,
                 SegmentKind::Hold,
                 SegmentKind::Rest
+            ]
+        );
+    }
+
+    #[test]
+    fn split_continuation_takes_syllabic_from_its_units() {
+        let line = analysis(&[("abc", &["a", "b", "c"])]);
+        let segs = vec![
+            seg(0, SegmentKind::Normal, &[0], "a", "abc"),
+            seg(0, SegmentKind::SplitContinuation, &[1], "b", ""),
+            seg(1, SegmentKind::Normal, &[2], "c", ""),
+        ];
+        let m = melody(vec![phrase(0, 2)]);
+        let s = AlignedScore::from_check(&m, &result(vec![line_result(0, line, segs)], vec![]));
+        let got: Vec<_> = s
+            .notes
+            .iter()
+            .map(|n| n.lyric.as_ref().and_then(|l| l.syllabic))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                Some(Syllabic::Begin),
+                Some(Syllabic::Middle),
+                Some(Syllabic::End)
             ]
         );
     }

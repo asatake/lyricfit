@@ -19,3 +19,4 @@ thiserror = "2"
 
 [dev-dependencies]
 insta = { version = "1", features = ["json"] }
+roxmltree = "0.21.2"
