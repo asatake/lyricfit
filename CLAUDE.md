@@ -33,7 +33,7 @@ DAW から書き出した MIDI（SMF）のボーカルメロディを解析し�
   - `jpreprocess`: 日本語の読みとアクセント（OpenJTalk の Rust 実装）。`naist-jdic` feature は使わない（ビルド時に辞書をネットワークから取得するため）。ビルド済みの辞書を `lyricfit-jdic` に置いて埋め込む（design.md 5.1）。辞書との互換のため版を固定している
   - `rmcp`: 公式の Rust MCP SDK（server、transport-io、macros）
   - `serde`、`serde_json`、`schemars`、`thiserror`。`anyhow` は bin でのみ使う
-  - 英語は CMUdict を自前のパーサーで埋め込む。既存 crate は更新が古いため、使わない方向
+  - 英語は CMUdict を自前のパーサーで埋め込む。既存 crate は更新が古いため、使わない。辞書は無加工のまま `lyricfit-core/dict/cmudict/` に置いている（由来とライセンスは同ディレクトリの `SOURCE.md`、`LICENSE`）
 
 ## コマンド
 
