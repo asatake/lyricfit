@@ -12,7 +12,6 @@ pub(crate) struct BeatInfo {
 
 /// 拍子の格子だけで決めた小節 1 つ。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(dead_code)]
 pub(crate) struct BarSpan {
     /// 1 始まりの小節番号
     pub number: u32,
@@ -150,7 +149,6 @@ impl MeterMap {
     /// 拍子が小節の途中で変わると、その小節は変更位置で終わる短い 1 小節になる。
     /// 小節線が整数 tick にならない拍子（例: PPQ 480 の 1/256 拍子）や、
     /// 小節数が多すぎるときは `None`。最初の区間は tick 0 から始まるものとして扱う。
-    #[allow(dead_code)]
     pub(crate) fn bars_until(&self, end: u64) -> Option<Vec<BarSpan>> {
         let mut bars = Vec::new();
         let mut number: u32 = 1;

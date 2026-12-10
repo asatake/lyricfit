@@ -1,4 +1,4 @@
-//! 合成した旋律から、整列、AlignedScore、3 形式の書き出しまでを通して確かめる。
+//! 合成した旋律から、整列、AlignedScore、全形式の書き出しまでを通して確かめる。
 
 #[allow(dead_code)]
 mod common;
@@ -119,6 +119,11 @@ fn csv_export_matches_snapshot() {
 #[test]
 fn text_export_matches_snapshot() {
     insta::assert_snapshot!(export("text", &Value::Null));
+}
+
+#[test]
+fn musicxml_export_matches_snapshot() {
+    insta::assert_snapshot!(export("musicxml", &Value::Null));
 }
 
 #[test]

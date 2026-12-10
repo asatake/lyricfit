@@ -10,6 +10,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+pub(crate) use meter::{BarSpan, MeterMap};
 pub use options::{
     AnalyzeOptions, CapacityOptions, ChordRule, MeterPattern, MonophonyOptions, OverlapRule,
     PhraseOptions, TrackSelector,
