@@ -46,7 +46,9 @@ expression: melody
           "beat": "strong",
           "syncopated": false,
           "long": true,
-          "high": false
+          "high": false,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 1,
@@ -57,7 +59,9 @@ expression: melody
           "beat": "weak",
           "syncopated": false,
           "long": true,
-          "high": true
+          "high": true,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 2,
@@ -68,7 +72,9 @@ expression: melody
           "beat": "medium",
           "syncopated": false,
           "long": false,
-          "high": true
+          "high": true,
+          "melisma_candidate": true,
+          "two_mora": true
         },
         {
           "idx": 3,
@@ -79,7 +85,9 @@ expression: melody
           "beat": "weak",
           "syncopated": false,
           "long": false,
-          "high": true
+          "high": true,
+          "melisma_candidate": true,
+          "two_mora": true
         },
         {
           "idx": 4,
@@ -90,7 +98,9 @@ expression: melody
           "beat": "weak",
           "syncopated": false,
           "long": true,
-          "high": false
+          "high": false,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 5,
@@ -101,7 +111,9 @@ expression: melody
           "beat": "strong",
           "syncopated": false,
           "long": true,
-          "high": false
+          "high": false,
+          "melisma_candidate": false,
+          "two_mora": true
         }
       ],
       "capacity": {
@@ -125,7 +137,9 @@ expression: melody
           "beat": "strong",
           "syncopated": false,
           "long": true,
-          "high": false
+          "high": false,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 7,
@@ -136,7 +150,9 @@ expression: melody
           "beat": "weak",
           "syncopated": false,
           "long": true,
-          "high": false
+          "high": false,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 8,
@@ -147,7 +163,9 @@ expression: melody
           "beat": "medium",
           "syncopated": false,
           "long": true,
-          "high": true
+          "high": true,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 9,
@@ -158,7 +176,9 @@ expression: melody
           "beat": "weak",
           "syncopated": false,
           "long": false,
-          "high": true
+          "high": true,
+          "melisma_candidate": true,
+          "two_mora": true
         },
         {
           "idx": 10,
@@ -169,7 +189,9 @@ expression: melody
           "beat": "strong",
           "syncopated": true,
           "long": true,
-          "high": true
+          "high": true,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 11,
@@ -180,7 +202,9 @@ expression: melody
           "beat": "weak",
           "syncopated": false,
           "long": true,
-          "high": false
+          "high": false,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 12,
@@ -191,7 +215,9 @@ expression: melody
           "beat": "medium",
           "syncopated": false,
           "long": true,
-          "high": false
+          "high": false,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 13,
@@ -202,7 +228,9 @@ expression: melody
           "beat": "weak",
           "syncopated": false,
           "long": true,
-          "high": false
+          "high": false,
+          "melisma_candidate": false,
+          "two_mora": true
         }
       ],
       "capacity": {
@@ -226,7 +254,9 @@ expression: melody
           "beat": "weak",
           "syncopated": false,
           "long": true,
-          "high": false
+          "high": false,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 15,
@@ -237,7 +267,9 @@ expression: melody
           "beat": "weak",
           "syncopated": false,
           "long": true,
-          "high": true
+          "high": true,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 16,
@@ -248,7 +280,9 @@ expression: melody
           "beat": "strong",
           "syncopated": false,
           "long": true,
-          "high": true
+          "high": true,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 17,
@@ -259,7 +293,9 @@ expression: melody
           "beat": "strong",
           "syncopated": false,
           "long": false,
-          "high": true
+          "high": true,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 18,
@@ -270,7 +306,9 @@ expression: melody
           "beat": "weak",
           "syncopated": false,
           "long": false,
-          "high": true
+          "high": true,
+          "melisma_candidate": true,
+          "two_mora": true
         },
         {
           "idx": 19,
@@ -281,7 +319,9 @@ expression: melody
           "beat": "weak",
           "syncopated": false,
           "long": true,
-          "high": false
+          "high": false,
+          "melisma_candidate": false,
+          "two_mora": true
         },
         {
           "idx": 20,
@@ -292,7 +332,9 @@ expression: melody
           "beat": "weak",
           "syncopated": false,
           "long": true,
-          "high": false
+          "high": false,
+          "melisma_candidate": false,
+          "two_mora": true
         }
       ],
       "capacity": {
@@ -316,7 +358,9 @@ expression: melody
           "beat": "weak",
           "syncopated": false,
           "long": true,
-          "high": false
+          "high": false,
+          "melisma_candidate": false,
+          "two_mora": true
         }
       ],
       "capacity": {

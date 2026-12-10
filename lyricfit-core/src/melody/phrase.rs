@@ -73,12 +73,14 @@ fn make_phrase(
             .unwrap_or(u32::MAX)
             .saturating_add(first_idx);
 
-        max_capacity += (n.dur / mora_ticks).clamp(1, 2);
-        if let Some(prev) = prev_pitch
-            && info.beat != BeatStrength::Strong
-            && n.dur <= melisma_ticks
-            && n.pitch.abs_diff(prev) <= opts.capacity.melisma_max_interval
-        {
+        let two_mora = n.dur / mora_ticks >= 2;
+        let melisma_candidate = prev_pitch.is_some_and(|prev| {
+            info.beat != BeatStrength::Strong
+                && n.dur <= melisma_ticks
+                && n.pitch.abs_diff(prev) <= opts.capacity.melisma_max_interval
+        });
+        max_capacity += if two_mora { 2 } else { 1 };
+        if melisma_candidate {
             melisma_candidates += 1;
         }
         prev_pitch = Some(n.pitch);
@@ -93,6 +95,8 @@ fn make_phrase(
             syncopated: info.syncopated,
             long: n.dur >= long_ticks,
             high: high_enabled && max_pitch - n.pitch <= opts.high_semitones,
+            melisma_candidate,
+            two_mora,
         });
     }
 
@@ -261,6 +265,27 @@ mod tests {
                 max: 8
             }
         );
+        let flags: Vec<(bool, bool)> = p[0]
+            .notes
+            .iter()
+            .map(|n| (n.melisma_candidate, n.two_mora))
+            .collect();
+        assert_eq!(
+            flags,
+            vec![(false, true), (true, true), (true, true), (false, true)]
+        );
+    }
+
+    #[test]
+    fn notes_shorter_than_two_moras_are_not_two_mora() {
+        // 16 分音符は最小のモーラ長ちょうどなので 1 モーラ分
+        let p = build(
+            &[n(0, 120, 60), n(120, 240, 60)],
+            &AnalyzeOptions::default(),
+        );
+        let two: Vec<bool> = p[0].notes.iter().map(|n| n.two_mora).collect();
+        assert_eq!(two, vec![false, true]);
+        assert_eq!(p[0].capacity.max, 3);
     }
 
     #[test]
