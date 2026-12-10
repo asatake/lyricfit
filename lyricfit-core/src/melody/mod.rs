@@ -119,6 +119,12 @@ pub struct Note {
     pub syncopated: bool,
     pub long: bool,
     pub high: bool,
+    /// 前の音を伸ばして歌っても自然な音符（フレーズの先頭以外で、強拍でなく、短く、直前との音程が小さい）。
+    /// `capacity.min` と整列のメリスマのコストが、同じ判定を使う
+    pub melisma_candidate: bool,
+    /// 2 モーラまで載せられる長さ（最小のモーラ長の 2 倍以上）。
+    /// `capacity.max` と整列の詰め込み・分割の条件が、同じ判定を使う
+    pub two_mora: bool,
 }
 
 /// 休符や小節線で区切った歌唱単位。

@@ -60,7 +60,8 @@ AI に曲先（メロディ先行）で歌詞を書かせるのは難しい。LL
       "end_tick": 1920,
       "notes": [
         { "idx": 0, "tick": 0, "dur": 240, "pitch": 67, "bar": 1,
-          "beat": "strong", "syncopated": false, "long": false, "high": false }
+          "beat": "strong", "syncopated": false, "long": false, "high": false,
+          "melisma_candidate": false, "two_mora": true }
       ],
       "capacity": { "min": 6, "typical": 8, "max": 11 }
     }
@@ -77,6 +78,7 @@ AI に曲先（メロディ先行）で歌詞を書かせるのは難しい。LL
 - 食い（拍の少し前に鳴り始め、strong / medium の拍をまたいで伸びる音）は、またいだ拍の強さを `beat` にし、`syncopated: true` を付ける。食いとみなすのは、その拍の前、一定の幅（既定は 8 分音符）以内に鳴り始めた音。J-POP に多い食いの音を弱拍とみなすと、強拍に乗った助詞を見逃すため。`bar` は鳴り始めの小節のまま。
 - 演奏の揺れを吸収するため、小節と拍の判定では、拍の位置から吸着幅（既定は 64 分音符）以内の音符をその拍にあるとみなす。出力の `tick` は元のまま。
 - `long`: 長音符かどうか（既定は 4 分音符以上）。`high`: フレーズの最高音から一定の半音数（既定 2）以内の音。フレーズの音域がそれ以下なら付けない。
+- `two_mora`: 長さが「最小のモーラ長（既定は 16 分音符）」の 2 倍以上で、2 モーラまで載せられる音符。`melisma_candidate`: 前のモーラを伸ばして歌っても自然な音符（下の `min` の候補の条件）。capacity と整列（5.2）は、この 2 つの印で同じ判定を使う。
 - `capacity`: そのフレーズに入るモーラ数の目安。係数は仮置きで、整列の評価（8 章）で調整する。
   - `typical`: 音符数。
   - `max`: 音符ごとに、長さが「最小のモーラ長（既定は 16 分音符）」の 2 倍以上なら 2、それ以外は 1 として足したもの。整列の詰め込みと分割が 1 音符 2 モーラまでなのに合わせる。
@@ -123,6 +125,7 @@ AI に曲先（メロディ先行）で歌詞を書かせるのは難しい。LL
 
 - `kind`: `normal`（新しい歌詞単位を歌う）、`hold`（前の歌詞を伸ばす。メリスマや長音）、`split_continuation`（分割した音符の後半）、`rest`。
 - `surface`（表記）と `reading`（読み）の両方を持つ。形式によって、表記、かな、ローマ字のどれが必要かが違うため。
+- 表層と読みの対応は形態素の単位までしか取れない（5.1）。そのため、語の最初のモーラが乗る音符に語の表層を置き、同じ語の残りの音符の `surface` は空にする。
 - 英語は音節ごとに分割した文字列を `reading` に入れ、`syllabic`（`single` / `begin` / `middle` / `end`）で語内の位置を示す。MusicXML などで必要になる。
 - 詰め込みや分割でリズムが変わった箇所は `warnings` に残す。Exporter は、形式が表現できない情報を、黙って捨てずに `warnings` で返す。
 
@@ -138,13 +141,13 @@ AI に曲先（メロディ先行）で歌詞を書かせるのは難しい。LL
 
 - 入力
   - `melody`: analyze_melody の出力、またはその参照。
-  - `lines`: フレーズごとの歌詞テキスト。
+  - `lines`: `{ "phrase": 2, "text": "..." }` の配列。フレーズ番号を明示し、一部のフレーズだけを検証し直せるようにする。存在しないフレーズ番号と、同じフレーズの重複はエラー。
   - `language`: `ja` / `en`（行ごとの指定、日英混在も許す）。
   - `must_include`: 必須フレーズの配列。例: `{ "text": "...", "section": "chorus", "line": 0 }`。
-  - `options`: 整列の許容設定（`allow_pack`: 1 音符に複数モーラを詰める、`allow_split`: 音符を分割する）、コスト係数の上書きなど。
-- 出力
+  - `options`: 整列の許容設定（`allow_pack`: 1 音符に複数モーラを詰める、既定 true。`allow_split`: 音符を分割する、既定 false）、コスト係数の上書き（`costs`）。core は serde の構造体（`AlignOptions`）だけを持ち、設定ファイルの読み込みは MCP 側で行う。
+- 出力（core の `CheckResult`）
   - 行ごとの解析結果（読み、モーラ列、アクセント）。
-  - 整列結果（音符ごとの割り当て）。
+  - 整列結果（`segments`: 歌う区切りごと。音符、または分割した音符の片方。種別は `normal` / `hold` / `split_continuation` / `rest`。乗せたモーラ、読み、表層を持ち、3.3 の AlignedScore にそのまま写せる）。乗らなかったモーラは `dropped_units`。
   - `violations`: 違反の配列（5.3 の形式）。
   - `total_cost` と項目別の内訳。
 
@@ -210,25 +213,38 @@ pub struct ExporterRegistry { /* id -> Box<dyn Exporter> */ }
 
 ### 5.2 整列（動的計画法）
 
-音符列とモーラ列を対応づける最小コストの割り当てを求める。
+1 フレーズの音符列と、1 行のモーラ列を対応づける最小コストの割り当てを求める。実装は `lyricfit_core::align`。
 
-- 状態: (消費した音符数 i, 消費したモーラ数 j)。
+- 状態: (消費した音符数 i, 消費したモーラ数 j, 直前の操作 last)。last は Start / Sung / Rest / Dropped。伸ばす遷移は直前の音符が歌われていたときだけ許し、アクセントの照合は直前のモーラが直前の音符に乗っていたときだけ行う。係数を設定で変えても不正な経路が出ないよう、重みでなく遷移の条件で防ぐ。
 - 遷移
-  - 1 音符 : 1 モーラ（基本、コスト 0）
-  - 1 音符 : 2 モーラ（詰め込み、`allow_pack` のときだけ）
-  - 2 音符 : 1 モーラ（メリスマ、前のモーラを伸ばす）
-  - 1 音符を 2 つに分割して 2 モーラを乗せる（`allow_split` のときだけ。リズムの変更が起きるので、結果に明示する）
-- コスト項目の例（係数は設定ファイルで調整できるようにする）
-  - 詰め込み、分割、メリスマの使用
-  - 強拍に助詞（は、を、が など）や特殊拍が来る
-  - 長音符に閉音節（っ、ん で終わる音）が来る。母音が開口でない
-  - 語の途中でフレーズが切れる
-  - アクセントとメロディの上下の食い違い（5.4）
-  - 未使用の音符、余ったモーラ（これは大きなコストにする）
 
-係数の初期値は仮置きで構わない。評価データで調整する（8 章）。
+| 遷移 | 音符 | モーラ | 条件 | 係数（既定） | 違反 |
+|---|---|---|---|---|---|
+| sing | 1 | 1 | なし | 0 | なし |
+| pack_special（特殊拍の同居） | 1 | 2 | 2 つ目が ッ・ン・ー | `pack_special`（0.2） | なし |
+| pack（詰め込み） | 1 | 2 | `allow_pack`、`two_mora`、2 つ目が特殊拍でない | `pack`（2.0） | `PACK_USED` |
+| split（音符の分割） | 1 | 2 | `allow_split`、`two_mora` | `split`（3.0） | `SPLIT_USED` |
+| hold（前のモーラを伸ばす） | 1 | 0 | 直前が Sung | 候補の音符は `melisma`（0.5）、それ以外は `melisma_forced`（3.0） | 候補でなければ `MORA_UNDERFLOW` |
+| rest（音符を使わない） | 1 | 0 | なし | `unused_note`（8.0） | `MORA_UNDERFLOW` |
+| drop（モーラが乗らない） | 0 | 1 | なし | `dropped_mora`（8.0） | `MORA_OVERFLOW` |
 
-### 5.3 違反の出力形式（案）
+- 特殊拍の同居（カン、ガッ、コー を 1 音符で歌う）は普通の歌い方なので、`allow_pack` と音符の長さに関係なく許し、違反にしない。
+- rest と drop はどこでも使えるので、どんな行とフレーズにも解がある。同コストの経路があるときの選び方は、探索の順で決まる（同じ入力には同じ結果を返す）。そのため、モーラが余ると、行の先頭のモーラが乗らない側に回ることがある。
+- 「メリスマ候補」と「2 モーラ載る長さ」は、Melody の `melisma_candidate`、`two_mora`（3.1）をそのまま使い、capacity と判定を揃える。
+- 位置のコスト。音符の頭に乗るモーラ（sing、pack_special、pack、split の 1 つ目）で数える。
+
+| 項目 | 条件 | 係数（既定） | 違反 |
+|---|---|---|---|
+| 強拍の助詞 | 頭のモーラの語が助詞（`WordClass::Particle`）。strong で係数そのまま、medium で `medium_beat_factor`（0.5）倍 | `particle_on_strong`（1.5） | strong のときだけ `PARTICLE_ON_STRONG_BEAT` |
+| 強拍の特殊拍 | 頭のモーラが ッ・ン・ー。拍の扱いは上と同じ | `special_on_strong`（1.5） | strong のときだけ `SPECIAL_MORA_ON_STRONG_BEAT` |
+| 長音符の閉音節 | `long` の音符に最後に置いたモーラが ッ・ン | `closed_on_long`（1.0） | `CLOSED_SYLLABLE_ON_LONG_NOTE` |
+| アクセントの食い違い | 5.4 | `accent_mismatch`（0.3） | `ACCENT_CONTOUR_MISMATCH` |
+
+- どのコストも 1 回の遷移だけで決まるので、`total_cost` は DP の最小値と、項目別の内訳（`cost_breakdown`）の合計に一致する。
+- 判定には言語に依存しない材料（`WordClass`、`UnitKind`、アクセント句）だけを使う。英語（フェーズ 4）は同じ型に乗せる。
+- 係数の既定値は仮置き。評価データで調整する（8 章）。
+
+### 5.3 違反の出力形式
 
 ```json
 {
@@ -241,7 +257,23 @@ pub struct ExporterRegistry { /* id -> Box<dyn Exporter> */ }
 }
 ```
 
-コード案: `MORA_OVERFLOW`、`MORA_UNDERFLOW`、`PARTICLE_ON_STRONG_BEAT`、`CLOSED_SYLLABLE_ON_LONG_NOTE`、`WORD_SPLIT_ACROSS_PHRASE`、`ACCENT_CONTOUR_MISMATCH`、`PACK_USED`、`SPLIT_USED`、`UNKNOWN_WORD`、`MISSING_REQUIRED_PHRASE`、`ENGLISH_STRESS_MISMATCH`。
+`severity` は `error` / `warn` / `info`。実装済みのコード:
+
+| コード | severity | 出し方 |
+|---|---|---|
+| `MORA_OVERFLOW` | error | 行ごとに 1 件。乗らないモーラの数と表記、削る数を示す |
+| `MORA_UNDERFLOW` | 使われない音符があれば error、無理に伸ばす音符だけなら warn | 行ごとに 1 件。音符の数と位置、足すモーラ数を示す |
+| `PARTICLE_ON_STRONG_BEAT` | warn | 発生ごと |
+| `SPECIAL_MORA_ON_STRONG_BEAT` | warn | 発生ごと |
+| `CLOSED_SYLLABLE_ON_LONG_NOTE` | warn | 発生ごと |
+| `ACCENT_CONTOUR_MISMATCH` | info | 発生ごと |
+| `PACK_USED`、`SPLIT_USED` | info | 発生ごと |
+| `UNKNOWN_WORD` | warn | 言語処理の警告を写す |
+| `NUMBER_READING`、`LATIN_READ_AS_KANA` | info | 言語処理の警告を写す |
+
+未実装のコード: `WORD_SPLIT_ACROSS_PHRASE`（行とフレーズを 1 対 1 で対応させる間は起きない）、`MISSING_REQUIRED_PHRASE`（`must_include`、フェーズ 5）、`ENGLISH_STRESS_MISMATCH`（フェーズ 4）。
+
+`mora_idx` は行内のモーラ番号。
 
 `note_idx` は、Melody の `idx`（曲全体での音符の通し番号）を使う。
 
@@ -253,6 +285,8 @@ LLM が直しやすいよう、必ず位置（フレーズ、音符、モーラ�
 - 歌唱ではアクセントが無視されることも多いので、重みは小さくし、警告にとどめる。
 - アクセント情報は、jpreprocess の NJD ノード列から取る（`docs/spike-jpreprocess.md`）。`chain_flag` でアクセント句を組み、句の先頭ノードの `accent()` を句のアクセント型とする。高低パターンは型から計算する。
 - jlabel（フルコンテキストラベル）からは取らない。句末の平板型と尾高型を区別できないため。
+- 句内のモーラ位置 k（0 始まり）、句のモーラ数 m、型 a の高低: a = 1 は k = 0 が H、他は L。それ以外は k = 0 が L、k ≥ 1 は「a = 0、a ≥ m、k < a のいずれか」なら H、そうでなければ L（句の中では、a ≥ m は平板型と同じ）。
+- 照合: 同じ句の隣り合うモーラ j-1、j で高低が変わるとき、高低の向きと、それぞれが乗る音符の音高の向きが逆なら食い違いとする。同じ高さの音符と、同じ音符に詰めたモーラは比べない。
 
 ### 5.5 英語
 
@@ -371,7 +405,10 @@ Go と Rust を比較して、Rust を選んだ。決め手は日本語のアク
 - 日英混在の行。英字はいま片仮名で読み、`LATIN_READ_AS_KANA` を出している。フェーズ 4 で、jpreprocess に渡す前に英語の語を切り出す。
 - 未知語の検出の取りこぼし。辞書にないかな列は、小書き仮名の誤分割以外は検出できない（モーラ数は概ね正しい）。
 - 弱起（小節線の前から始まるフレーズ）と、最大小節数による分割。分割は音符の鳴り始めの小節で決めるため、弱起の音は前のフレーズに残る。弱起で始まるフレーズは、弱起の小節から数えるため、次の分割が 1 小節早くなる。fixtures/public の曲で確かめ、必要なら規則を変える。
-- capacity と long の既定値の妥当性。生成した旋律では、8 分音符以上の音符がすべて 2 モーラ分と数えられ、`max` がほぼ `typical` の 2 倍になる。4 分音符以上を long とするため、多くの音符が long になる。フェーズ 3 の評価で、`capacity.min_mora_quarters` と `long_quarters` を調整する。
+- capacity と long の既定値の妥当性。生成した旋律では、8 分音符以上の音符がすべて 2 モーラ分と数えられ、`max` がほぼ `typical` の 2 倍になる。4 分音符以上を long とするため、多くの音符が long になる。fixtures/public の曲がまだ無いため、フェーズ 3 では調整していない。曲が揃ってから、`capacity.min_mora_quarters`、`long_quarters` と整列の係数（5.2）を合わせて調整する。
+- フェーズ 3 の完了条件のうち「唱歌・童謡の正しい歌詞が少ない違反で整列される」は、fixtures/public の曲を置いてから確かめる。いまはコードで生成した旋律でだけ確かめている。
+- 長音符で開口でない母音（イ、ウ）を避けるコスト（5.2 の当初の案）は未実装。
+- 2 モーラ以上の助詞（から、まで）は、2 つ目以降のモーラが強拍に乗っても助詞としてコストを数える。
 - SMF のトラック名と歌詞テキストの文字コード。midly は歌詞メタイベント（`MetaMessage::Lyric`）をバイト列のまま読み書きできるが、日本の DAW の SMF は Shift_JIS のことがある。いまはトラック名を UTF-8 として読み、読めない部分は置き換えている。歌詞付き SMF の書き出し（フェーズ 7）までに、読み書きの文字コードを決める。
 - 各 DAW（Cubase、Logic、Fender Studio Pro、Pro Tools）が、歌詞付き SMF を取り込めるか。特に Pro Tools は怪しい。
 - MusicXML で、詰め込み、分割によるリズム変更と、延ばし（hold）をどう表現するか。ソフトごとの読み込み結果（Synthesizer V Studio 2、VOICEVOX、CeVIO AI）の確認。
