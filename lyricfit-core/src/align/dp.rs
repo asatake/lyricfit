@@ -260,6 +260,21 @@ fn prev_pos(i: usize, j: usize, kind: Kind) -> Option<(usize, usize)> {
     Some((i.checked_sub(kind.notes())?, j.checked_sub(kind.units())?))
 }
 
+/// 1 フレーズの表の要素数の上限。要素 1 つは 10 バイトほどなので、約 40 MB。
+/// 実際のフレーズ（数十音符 × 百単位ほど）には十分な余裕があり、
+/// 巨大な入力でメモリを使い切ってサーバーごと落ちるのを防ぐ。
+const MAX_CELLS: usize = 4_000_000;
+
+/// `align` の表が上限に収まるか。
+pub(crate) fn fits(notes: usize, units: usize) -> bool {
+    notes
+        .checked_add(1)
+        .zip(units.checked_add(1))
+        .and_then(|(n, m)| n.checked_mul(m))
+        .and_then(|c| c.checked_mul(LASTS.len()))
+        .is_some_and(|c| c <= MAX_CELLS)
+}
+
 pub(crate) fn align(phrase: &Phrase, line: &LyricLine, opts: &AlignOptions) -> Path {
     let ctx = Ctx {
         notes: &phrase.notes,
@@ -585,5 +600,13 @@ mod tests {
         let a = align(&phrase_of(notes.clone()), &line, &opts);
         let b = align(&phrase_of(notes), &line, &opts);
         assert_eq!(a, b);
+    }
+
+    #[test]
+    fn table_size_limit_is_inclusive_and_overflow_safe() {
+        assert!(fits(999, 999));
+        assert!(!fits(1000, 999));
+        assert!(fits(0, 0));
+        assert!(!fits(usize::MAX, 1));
     }
 }

@@ -35,6 +35,14 @@ pub enum AlignError {
     PhraseNotFound(u32),
     #[error("フレーズ {0} の歌詞が複数指定されています")]
     DuplicatePhrase(u32),
+    #[error(
+        "フレーズ {phrase} は大きすぎて整列できません（音符 {notes} 個 × 歌う単位 {units} 個）。行を短くするか、フレーズを分けてください"
+    )]
+    PhraseTooLarge {
+        phrase: u32,
+        notes: usize,
+        units: usize,
+    },
     #[error(transparent)]
     Lang(#[from] LangError),
 }
@@ -182,6 +190,14 @@ pub fn check_lyrics(
     };
     for (input, phrase) in targets {
         let analysis = analyzer.analyze_line(&input.text, input.language)?;
+        let (notes, units) = (phrase.notes.len(), analysis.units.len());
+        if !dp::fits(notes, units) {
+            return Err(AlignError::PhraseTooLarge {
+                phrase: phrase.id,
+                notes,
+                units,
+            });
+        }
         let path = dp::align(phrase, &analysis, opts);
         result
             .violations
@@ -310,6 +326,27 @@ mod tests {
 
     fn check(phrase: Phrase, line: LyricLine, opts: &AlignOptions) -> CheckResult {
         check_lyrics(&melody_of(phrase), &input(), &Fixed(line), opts).expect("検証できること")
+    }
+
+    #[test]
+    fn oversized_phrase_is_rejected_before_aligning() {
+        let notes = (0..2000).map(|i| note(i, Weak, 60)).collect();
+        let texts = vec!["ア"; 2000];
+        let err = check_lyrics(
+            &melody_of(phrase_of(notes)),
+            &input(),
+            &Fixed(plain_line(&texts)),
+            &AlignOptions::default(),
+        )
+        .expect_err("大きすぎるフレーズは拒否すること");
+        assert!(matches!(
+            err,
+            AlignError::PhraseTooLarge {
+                phrase: 0,
+                notes: 2000,
+                units: 2000
+            }
+        ));
     }
 
     fn codes(r: &CheckResult) -> Vec<ViolationCode> {
