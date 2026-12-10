@@ -109,7 +109,7 @@ AI に曲先（メロディ先行）で歌詞を書かせるのは難しい。LL
   "time_signatures": [{ "tick": 0, "num": 4, "den": 4 }],
   "notes": [
     {
-      "phrase": 0, "idx": 0, "tick": 0, "dur": 240, "pitch": 67,
+      "phrase": 0, "idx": 0, "bar": 1, "tick": 0, "dur": 240, "pitch": 67,
       "lyric": {
         "surface": "空",
         "reading": "そ",
@@ -123,44 +123,76 @@ AI に曲先（メロディ先行）で歌詞を書かせるのは難しい。LL
 }
 ```
 
+- 実装は `lyricfit_core::export` の `AlignedScore`。`AlignedScore::from_check(&Melody, &CheckResult)` で作る。
+- `notes` は旋律の全音符を曲の順に並べる。行のあるフレーズは整列の区切り（`segments`）ごとに 1 つで、分割した音符は同じ `idx` の 2 つになる（`tick`、`dur` は区切りのもの、`bar` は元の音符のもの）。行の無いフレーズの音符は `lyric: null`。行のあるフレーズでは、使わない音符も `rest` の区切りになるため、すべての音符が歌詞を持つ。
+- `language` は最初の行の言語（行が無ければ `ja`）。日英混在がありうるため、正は各音符の `lyric.lang`（語の言語。`hold`、`rest` は行の言語）。
 - `kind`: `normal`（新しい歌詞単位を歌う）、`hold`（前の歌詞を伸ばす。メリスマや長音）、`split_continuation`（分割した音符の後半）、`rest`。
 - `surface`（表記）と `reading`（読み）の両方を持つ。形式によって、表記、かな、ローマ字のどれが必要かが違うため。
 - 表層と読みの対応は形態素の単位までしか取れない（5.1）。そのため、語の最初のモーラが乗る音符に語の表層を置き、同じ語の残りの音符の `surface` は空にする。
-- 英語の `reading` は、綴りを音節ごとに区切った断片（`hap`、`py`）。区切りは近似で、断片を連結すると表層に戻る（5.5）。音素（ARPAbet）と強勢は、解析結果の歌う単位（`SungUnit`）の `phonemes` と `stress` が持つ。`syllabic`（`single` / `begin` / `middle` / `end`）で語内の位置を示す。MusicXML などで必要になる。
-- 詰め込みや分割でリズムが変わった箇所は `warnings` に残す。Exporter は、形式が表現できない情報を、黙って捨てずに `warnings` で返す。
+- 英語の `reading` は、綴りを音節ごとに区切った断片（`hap`、`py`）。区切りは近似で、断片を連結すると表層に戻る（5.5）。音素（ARPAbet）と強勢は、解析結果の歌う単位（`SungUnit`）の `phonemes` と `stress` が持つ。
+- `syllabic`（`single` / `begin` / `middle` / `end`）で語内の位置を示す。MusicXML などで必要になる。`normal` だけに付け、他は `null`。区切りの最初の単位が語の先頭か、最後の単位が語の末尾かで決める（詰め込みで 2 語にまたがるときは、最初の単位の語の先頭と、最後の単位の語の末尾を見る）。日本語も同じ規則で、語の単位で付ける。
+- `warnings`（`code`、`phrase`、`note_idx`、`message`）: 詰め込み・分割でリズムが変わった箇所（`RHYTHM_CHANGED_BY_PACK`、`RHYTHM_CHANGED_BY_SPLIT`）と、乗らなかったモーラ（`DROPPED_UNITS`、行ごとに 1 件）。Exporter は、これに加えて、形式が表現できない情報を、黙って捨てずに `warnings` で返す。
 
 ## 4. MCP ツール
 
+MCP サーバー（`lyricfit-mcp`）は rmcp で stdio に 4 つのツールを公開する。入出力の型は core の型をそのまま使い、スキーマは schemars で生成する。サーバーは状態を持たず、呼び出しごとに旋律を解析し直す。解析器（辞書）と Exporter のレジストリは起動時に 1 度だけ作る。
+
+- 失敗の返し方: 利用者が直せる失敗（ファイルが無い、フレーズ番号が無い、設定が不正、既存ファイルがある）は、ツールの結果のエラー（`isError: true`、日本語のメッセージ）で返す。JSON-RPC のエラーは、クライアントで中身が見えないため使わない。
+- 旋律の渡し方（check_lyrics、export_alignment で共通）: `midi_path`（と解析設定 `analyze_options`）か、analyze_melody の出力 `melody` の、どちらか 1 つ。両方、どちらも無し、`melody` と `analyze_options` の組み合わせはエラー（指定が黙って無視されないように）。通常は `midi_path` を使い、LLM が大きな JSON を書き写さずに済むようにする。
+- パスは受けたまま使う（相対パスはサーバーの作業ディレクトリ基準）。MIDI ファイルは 16 MiB まで。
+
 ### 4.1 analyze_melody
 
-- 入力: `midi_path`、`track`（番号または名前）、`channel`（format 0 の SMF 向け）、フレーズ分割と単旋律化の設定。
+- 入力: `midi_path`、`options`（core の `AnalyzeOptions`。`track`（番号または名前）、`channel`（format 0 の SMF 向け）、フレーズ分割と単旋律化の設定。省略した項目は既定値）。
 - `track` を省略したときは、音符数が最も多いトラックを使う（同数なら番号が小さい方）。音符のあるトラックが複数あれば、候補を `MULTIPLE_NOTE_TRACKS` 警告で返す。
 - 出力: 3.1 の Melody。
+
+```json
+{ "midi_path": "/home/u/song/vocal.mid",
+  "options": { "track": "Vocal", "phrase": { "rest_quarters": 1.0, "max_bars": 4 } } }
+```
 
 ### 4.2 check_lyrics
 
 - 入力
-  - `melody`: analyze_melody の出力、またはその参照。
-  - `lines`: `{ "phrase": 2, "text": "..." }` の配列。フレーズ番号を明示し、一部のフレーズだけを検証し直せるようにする。存在しないフレーズ番号と、同じフレーズの重複はエラー。
+  - 旋律: `midi_path` + `analyze_options`、または `melody`（4 章の冒頭）。
+  - `lines`: `{ "phrase": 2, "text": "...", "language": "ja" }` の配列（core の `LineInput`）。フレーズ番号を明示し、一部のフレーズだけを検証し直せるようにする。存在しないフレーズ番号と、同じフレーズの重複はエラー。
   - `language`: `ja` / `en`（行ごとの指定、省略時は `ja`）。語の言語は文字種で決め（英字は英語、かな・漢字・日本語の句読点は日本語）、空白・数字・ASCII の記号など文字種で決まらない文字は行の `language` に従う。日英混在の行も扱う（5.5）。
-  - `must_include`: 必須フレーズの配列。例: `{ "text": "...", "section": "chorus", "line": 0 }`。
-  - `options`: 整列の許容設定（`allow_pack`: 1 音符に複数モーラを詰める、既定 true。`allow_split`: 音符を分割する、既定 false。`stress_monosyllables`: 1 音節語の強勢も判定する、既定 false）、コスト係数の上書き（`costs`）。core は serde の構造体（`AlignOptions`）だけを持ち、設定ファイルの読み込みは MCP 側で行う。
+  - `must_include`: 必須フレーズの配列（core の `RequiredPhrase`）。`{ "text": "そら", "phrase": 3 }`。`phrase` を指定するとそのフレーズの行だけ、省略すると今回渡した行すべてから探す。照合は表記の部分一致で、空白を無視し、英字の大小を区別しない。見つからなければ `MISSING_REQUIRED_PHRASE`（5.3）。読みでの照合（「君」と「きみ」）はしない。
+  - `options`: 整列の許容設定（`allow_pack`: 1 音符に複数モーラを詰める、既定 true。`allow_split`: 音符を分割する、既定 false。`stress_monosyllables`: 1 音節語の強勢も判定する、既定 false）、コスト係数の上書き（`costs`）。core は serde の構造体（`AlignOptions`）だけを持つ。
 - 出力（core の `CheckResult`）
   - 行ごとの解析結果（読み、モーラ列または音節列、アクセント、強勢）。
   - 整列結果（`segments`: 歌う区切りごと。音符、または分割した音符の片方。種別は `normal` / `hold` / `split_continuation` / `rest`。乗せたモーラ、読み、表層を持ち、3.3 の AlignedScore にそのまま写せる）。乗らなかったモーラは `dropped_units`。
-  - `violations`: 違反の配列（5.3 の形式）。
+  - `violations`: 違反の配列（5.3 の形式）。必須フレーズの違反は最後に足す。`total_cost` には含めない。
   - `total_cost` と項目別の内訳。
+
+```json
+{ "midi_path": "/home/u/song/vocal.mid",
+  "analyze_options": { "track": "Vocal" },
+  "lines": [
+    { "phrase": 0, "text": "あおいそらに" },
+    { "phrase": 1, "text": "Shine on me", "language": "en" } ],
+  "must_include": [ { "text": "そら" }, { "text": "Shine", "phrase": 1 } ],
+  "options": { "allow_pack": true, "costs": { "pack": 2.0 } } }
+```
 
 ### 4.3 export_alignment
 
-- 入力: `result`（check_lyrics の結果から作った AlignedScore）、`format`（出力形式の ID。一覧は 4.4）、`options`（形式ごとの設定）、`output_dir`。
-- 出力: 書き出したファイルのパスの一覧と、`warnings`。
-- 出力形式は、Exporter を実装して登録するだけで足せる構造にする（4.5）。個別の形式は、フェーズ 7 で足す。
+- 入力: check_lyrics と同じ旋律、`lines`、`options`（`must_include` は受けない）と、`format`（出力形式の ID。一覧は 4.4）、`format_options`（形式ごとの設定。4.4 のスキーマに従う）、`output_dir`（無ければ作る）、`file_stem`（拡張子を除いたファイル名、既定 `lyricfit`。区切り文字と `..` は不可）、`overwrite`（既定 false）。
+- check_lyrics と同じ整列をし直して AlignedScore（3.3）を作り、書き出す。LLM が AlignedScore を組み立てたり書き写したりしなくて済むようにするため。
+- 書き出し先は `output_dir/file_stem.拡張子`。既存のファイルは `overwrite: true` でないと上書きしない（存在確認と書き込みの間の競合も、新規作成で開いて防ぐ）。シンボリックリンクには書かない。
+- 出力: 書き出したファイルのパスの一覧（`files`）と、`warnings`（3.3 の warnings と、形式が表現できない情報）。
+- 出力形式は、Exporter を実装して登録するだけで足せる構造にする（4.5）。
+
+```json
+{ "midi_path": "/home/u/song/vocal.mid", "lines": [ { "phrase": 0, "text": "あおいそらに" } ],
+  "format": "csv", "output_dir": "/home/u/song/out", "file_stem": "verse1" }
+```
 
 ### 4.4 list_export_formats
 
-- 入力: なし。
-- 出力: 形式ごとに `id`、`display_name`、`extensions`、`capabilities`、`options`（JSON スキーマ）、`status`（`stable` / `experimental`）。
+- 入力: なし（空のオブジェクト）。
+- 出力: `{ "formats": [...] }`。形式ごとに `id`、`display_name`、`extensions`、`capabilities`、`options`（JSON スキーマ）、`status`（`stable` / `experimental`）。id 順。
 - LLM とユーザーが、使える形式と、その選び方を知るために使う。形式を選んで書き出すのは、ユーザーまたは LLM が、この一覧を見て `format` を指定する形にする。
 
 ### 4.5 Exporter の仕組み
@@ -181,12 +213,28 @@ pub trait Exporter: Send + Sync {
     ) -> Result<ExportReport, ExportError>;
 }
 
+pub trait ExportSink {
+    /// 拡張子を受けて 1 ファイルを書き、書いた先（パスなど）を返す
+    fn write_file(&mut self, extension: &str, bytes: &[u8]) -> Result<String, ExportError>;
+}
+
 pub struct ExporterRegistry { /* id -> Box<dyn Exporter> */ }
 ```
 
 - `capabilities` の例: `per_note_lyrics`、`hold_notation`、`syllabic`、`tempo_map`、`multi_track`、`phonemes`。形式が表現できない情報は、`ExportReport` の `warnings` に出す。
 - 形式固有の処理は `lyricfit-core/src/export/<id>.rs` に閉じ込める。
-- 最初に入れるのは、仕組みと、`json`、`csv`、`text` の 3 形式。歌声合成ソフト向けの形式は、フェーズ 7 で足す。未実装の形式は、一覧に出さない。
+- ファイル名と置き場所は `ExportSink` が決め、Exporter は拡張子と中身だけを渡す。core にはテスト用の `MemorySink`、MCP 側にはディレクトリに書く sink を置く。
+- 形式ごとのオプションは、形式ごとの構造体（未知のキーはエラー）で受け、スキーマを `ExporterInfo.options` に載せる。`null` は既定値として扱う。
+- `ExporterRegistry::with_builtin()` が組み込みの形式を登録する。未実装の形式は、一覧に出さない。
+- 実装済みの形式（すべて `stable`）:
+
+| id | 内容 | オプション | capabilities |
+|---|---|---|---|
+| `json` | AlignedScore をそのまま JSON に | `pretty`（既定 true） | per_note_lyrics、hold_notation、syllabic、tempo_map |
+| `csv` | 1 行 1 音符（`phrase,idx,tick,dur,pitch,kind,surface,reading,syllabic,lang`）。歌詞の無い音符は歌詞の列を空に。改行は LF、クォートは RFC 4180 | なし | per_note_lyrics、hold_notation、syllabic |
+| `text` | フレーズごとに `[phrase N \| bar B]`、表層をつないだ行、音符ごとの読み（空白区切り。伸ばしは `ー`、分割の後半は `+`、休みと歌詞なしは `_`） | なし | per_note_lyrics、hold_notation |
+
+- 歌声合成ソフト向けの形式は、フェーズ 7 で足す。
 
 ## 5. 検証ロジック
 
@@ -273,8 +321,11 @@ pub struct ExporterRegistry { /* id -> Box<dyn Exporter> */ }
 | `UNKNOWN_WORD` | warn | 言語処理の警告を写す |
 | `NUMBER_READING` | info | 言語処理の警告を写す |
 | `ESTIMATED_SYLLABLES` | warn | 辞書にない英単語の音節数を推定した。言語処理の警告を写す |
+| `MISSING_REQUIRED_PHRASE` | error | 必須フレーズ（4.2 の `must_include`）ごと。`phrase` を指定したときはそのフレーズ番号、省略したとき（渡した行のどこにも無い）は `phrase` が `null`。指定したフレーズの行を渡していないときも出す |
 
-未実装のコード: `WORD_SPLIT_ACROSS_PHRASE`（行とフレーズを 1 対 1 で対応させる間は起きない）、`MISSING_REQUIRED_PHRASE`（`must_include`、フェーズ 5）。
+未実装のコード: `WORD_SPLIT_ACROSS_PHRASE`（行とフレーズを 1 対 1 で対応させる間は起きない）。
+
+`phrase` は曲全体に関わる違反（必須フレーズが渡した行のどこにも無い）では `null`。それ以外は必ずフレーズ番号を持つ。
 
 `mora_idx` は行内のモーラ（英語では音節）の番号。メッセージの「モーラ」は、行の単位がすべて音節なら「音節」、混在なら「モーラ（音節）」と書く。
 
@@ -315,7 +366,7 @@ Go と Rust を比較して、Rust を選んだ。決め手は日本語のアク
 | 英語辞書 | cmudict-fast（2021 年が最終） | 古い（2015 年） |
 
 - jpreprocess: https://github.com/jpreprocess/jpreprocess （BSD-3-Clause。`naist-jdic` feature で辞書を埋め込めるが、ビルドに数分かかることがある）
-- rmcp: https://docs.rs/crate/rmcp
+- rmcp: https://docs.rs/crate/rmcp （3.13.0 を使う。features は `server`、`macros`、`transport-io`。HTTP の transport は入れない）
 - 英語辞書はどちらの言語でも、自前のパーサーを書くのが現実的。
 
 ### 6.1 出力形式の調査メモ（2026-12-09 時点、要再確認）
@@ -408,7 +459,7 @@ Go と Rust を比較して、Rust を選んだ。決め手は日本語のアク
 
 ## 9. 未確定事項とリスク
 
-- 辞書を埋め込むと、実行ファイルは release で約 48 MB になる（Linux で計測）。Windows・macOS でのビルドは未確認。
+- 辞書を埋め込むと、実行ファイルは release で約 48 MB になる（Linux で計測）。MCP サーバー（`lyricfit-mcp`）は、英語の辞書と rmcp を含めて約 58 MB。Windows・macOS でのビルドは未確認。
 - 拍の粒度。2 拍目・4 拍目と裏拍はすべて weak 扱いのため、2 拍目に強勢が乗るかどうかは区別できない。強勢の判定は strong と medium だけで行う。
 - 英語の発音は辞書の最初の発音だけを使う。別の発音は音節数の案内にとどまり、強勢や音素は使わない。
 - 英語の綴りの音節区切りは近似。辞書の全語で、断片が N 個で連結が表層に戻ることは確かめているが、区切り位置の正しさは保証しない。
@@ -430,7 +481,12 @@ Go と Rust を比較して、Rust を選んだ。決め手は日本語のアク
 - SVP（JSON）の仕様。公式のスキーマ文書があるか。
 - UtaFormatix の利用条件と、`.ufdata` の仕様の安定性。
 - 辞書（naist-jdic、CMUdict）のライセンスの扱い。CMUdict は配布するバイナリに `LICENSE` の全文を再現する必要がある。naist-jdic は配布時の表記を確認する。
-- rmcp のバージョン変更への追従。
+- rmcp のバージョン変更への追従。3.x では `ServerInfo` が `ServerConfig` の別名として非推奨になった。
+- MCP 側の設定ファイル（係数や解析設定の既定値）の読み込みは未実装。いまは呼び出しごとの `options` で変える。使ってみてから、置き場所と、呼び出しごとの指定との合わせ方を決める。
+- check_lyrics と analyze_melody の出力は、長い曲では大きくなる（音符ごとの情報、行ごとの解析結果）。生成した 304 音符・38 フレーズの旋律で、analyze_melody は約 55 KB、全行の check_lyrics は約 105 KB の JSON だった（rmcp は structuredContent と同じ内容をテキストでも返すため、通信量はその約 2 倍）。LLM の文脈を圧迫するなら、要約の出力（解析結果を省く、違反だけを返すなど）を足す。
+- export_alignment の `output_dir` は場所を制限していない（曲のフォルダに書き出せるように）。上書きは `overwrite` の明示が必要で、シンボリックリンクには書かない。LLM が意図しない場所を指す恐れが問題になれば、許可するディレクトリを設定で持つ。
+- 必須フレーズは表記でだけ照合する。かな書きと漢字書きの違い（「君」と「きみ」）は見つからない扱いになる。
+- Claude Code から接続しての動作確認（フェーズ 5 の完了条件）は、利用者が README の手順で行う。自動のテストは、stdio でバイナリを起動して JSON-RPC で 4 つのツールを呼ぶところまで。
 - 非エンジニア向けの導入方法（ワンクリック導入の形式）の仕様確認。
 - プロダクト名（仮称 lyricfit）。
 - 実際に使うプロジェクトの曲の、言語・ジャンル・テンポ。MIDI で書き出せる状態か。

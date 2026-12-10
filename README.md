@@ -1,0 +1,54 @@
+# lyricfit（仮称）
+
+曲先（メロディ先行）の作詞を支援する、ローカル完結の MCP サーバー。DAW から書き出した標準 MIDI ファイル（SMF）のボーカルメロディに、歌詞（日本語・英語）が無理なく乗るかを、決定論的に検証・整列する。歌詞を書くのは MCP クライアント側の LLM で、このサーバーはモーラ数・音節数・アクセント・音符との対応を数える。
+
+ネットワークには出ない。MIDI と歌詞は外部に送らない。
+
+設計の詳細は [docs/design.md](docs/design.md)。
+
+## ビルド
+
+Rust（stable）が必要。辞書はリポジトリに含まれ、ビルド時にネットワークは使わない。
+
+```sh
+cargo build --release -p lyricfit-mcp
+```
+
+実行ファイルは `target/release/lyricfit-mcp`（stdio で動く MCP サーバー）。
+
+## Claude Code に登録する
+
+```sh
+claude mcp add --transport stdio --scope user lyricfit -- /絶対パス/target/release/lyricfit-mcp
+```
+
+- `--` の後ろがサーバーの起動コマンド。パスは絶対パスで書く。
+- `--scope` は `user`（全プロジェクト）、`local`（このプロジェクトだけ、既定）、`project`（`.mcp.json` に書いて共有）から選ぶ。
+- 確認: `claude mcp list`、または Claude Code の中で `/mcp`。外すときは `claude mcp remove lyricfit`。
+- 相対パスの `midi_path` と `output_dir` は、サーバーの作業ディレクトリ（Claude Code を起動したディレクトリ）を基準に解決される。絶対パスで渡すのが確実。
+
+## ツール
+
+| ツール | 役割 |
+|---|---|
+| `analyze_melody` | SMF を解析し、フレーズ（音符、拍の強弱、入るモーラ数の目安）に分ける |
+| `check_lyrics` | 歌詞の行をフレーズの音符に整列し、違反（位置、理由コード、日本語のメッセージ）を返す。`must_include` で入れたい言葉も確かめる |
+| `list_export_formats` | 書き出せる形式（`json`、`csv`、`text`）と、形式ごとのオプション |
+| `export_alignment` | check_lyrics と同じ入力で整列し、指定の形式でファイルに書き出す。既存のファイルは `overwrite: true` でないと上書きしない |
+
+使い方の流れ:
+
+1. `analyze_melody` に `midi_path` を渡し、フレーズの id と入るモーラ数の目安を得る。
+2. LLM が、フレーズごとに歌詞の行を書く。
+3. `check_lyrics` に `midi_path` と `lines`（`{ "phrase": 0, "text": "…" }`）を渡し、違反を直して呼び直す。
+4. `list_export_formats` で形式を選び、`export_alignment` で書き出す。
+
+入出力の詳細は design.md の 4 章。
+
+## 開発
+
+```sh
+cargo fmt --all
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
