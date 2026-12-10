@@ -47,18 +47,24 @@ impl Exporter for TextExporter {
     }
 }
 
-/// 歌詞カードに載せない、音符ごとの情報。
+/// 歌詞カードに載せない情報。
 fn omitted(score: &AlignedScore) -> Vec<&'static str> {
-    if score.notes.is_empty() {
-        return Vec::new();
+    let mut out = Vec::new();
+    if !score.notes.is_empty() {
+        out.extend(["tick", "長さ", "音高"]);
     }
-    let mut out = vec!["tick", "長さ", "音高"];
     if score
         .notes
         .iter()
         .any(|n| n.lyric.as_ref().is_some_and(|l| l.syllabic.is_some()))
     {
         out.push("syllabic");
+    }
+    if !score.tempo.is_empty() {
+        out.push("テンポ");
+    }
+    if !score.time_signatures.is_empty() {
+        out.push("拍子");
     }
     out
 }

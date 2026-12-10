@@ -336,7 +336,10 @@ mod tests {
         let csv = omitted_message("csv", &score).expect("csv は警告すること");
         assert!(csv.contains("ppq、テンポ、拍子"), "{csv}");
         let text = omitted_message("text", &score).expect("text は警告すること");
-        assert!(text.contains("tick、長さ、音高、syllabic"), "{text}");
+        assert!(
+            text.contains("tick、長さ、音高、syllabic、テンポ、拍子"),
+            "{text}"
+        );
     }
 
     #[test]
@@ -353,6 +356,7 @@ mod tests {
         assert!(!csv.contains("テンポ") && !csv.contains("拍子"), "{csv}");
         let text = omitted_message("text", &score).expect("音符があれば警告すること");
         assert!(!text.contains("syllabic"), "{text}");
+        assert!(!text.contains("テンポ") && !text.contains("拍子"), "{text}");
 
         score.notes.clear();
         assert_eq!(omitted_message("text", &score), None);

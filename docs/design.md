@@ -233,7 +233,7 @@ pub struct ExporterRegistry { /* id -> Box<dyn Exporter> */ }
 |---|---|---|---|
 | `json` | AlignedScore をそのまま JSON に | `pretty`（既定 true） | per_note_lyrics、hold_notation、syllabic、tempo_map |
 | `csv` | 1 行 1 音符（`phrase,idx,tick,dur,pitch,kind,surface,reading,syllabic,lang`）。歌詞の無い音符は歌詞の列を空に。改行は LF、クォートは RFC 4180。`=` `+` `-` `@` タブ・CR で始まる欄は、表計算ソフトで数式として実行されないよう先頭に `'` を付ける。ppq・テンポ・拍子は出さず、`FORMAT_OMITS_INFO` で知らせる | なし | per_note_lyrics、hold_notation、syllabic |
-| `text` | フレーズごとに `[phrase N \| bar B]`、表層をつないだ行、音符ごとの読み（空白区切り。伸ばしは `ー`、分割の後半は `+`、休みと歌詞なしは `_`）。tick・長さ・音高・syllabic は出さず、`FORMAT_OMITS_INFO` で知らせる | なし | per_note_lyrics、hold_notation |
+| `text` | フレーズごとに `[phrase N \| bar B]`、表層をつないだ行、音符ごとの読み（空白区切り。伸ばしは `ー`、分割の後半は `+`、休みと歌詞なしは `_`）。tick・長さ・音高・syllabic・テンポ・拍子は出さず、`FORMAT_OMITS_INFO` で知らせる | なし | per_note_lyrics、hold_notation |
 
 - 歌声合成ソフト向けの形式は、フェーズ 7 で足す。
 
