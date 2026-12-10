@@ -80,10 +80,17 @@ fn render(score: &AlignedScore) -> String {
 }
 
 fn quote(field: &str) -> String {
+    // 歌詞は外から来る文字列なので、表計算ソフトで開いたときに数式として実行されないよう、
+    // 数式の先頭になりうる文字で始まる欄は ' を前に付けて文字列として扱わせる（OWASP の推奨）
+    let field = if field.starts_with(['=', '+', '-', '@', '\t', '\r']) {
+        format!("'{field}")
+    } else {
+        field.to_string()
+    };
     if field.contains([',', '"', '\r', '\n']) {
         format!("\"{}\"", field.replace('"', "\"\""))
     } else {
-        field.to_string()
+        field
     }
 }
 
@@ -109,6 +116,16 @@ mod tests {
         assert_eq!(quote("say \"hi\""), "\"say \"\"hi\"\"\"");
         assert_eq!(quote("a\nb"), "\"a\nb\"");
         assert_eq!(quote("a\rb"), "\"a\rb\"");
+    }
+
+    #[test]
+    fn fields_that_could_start_a_formula_are_escaped() {
+        assert_eq!(quote("=1+1"), "'=1+1");
+        assert_eq!(quote("+x"), "'+x");
+        assert_eq!(quote("-x"), "'-x");
+        assert_eq!(quote("@x"), "'@x");
+        assert_eq!(quote("=A1,B1"), "\"'=A1,B1\"");
+        assert_eq!(quote("a=b"), "a=b");
     }
 
     #[test]
