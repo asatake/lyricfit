@@ -69,13 +69,16 @@ pub enum ScoreWarningCode {
     RhythmChangedBySplit,
     /// 音符が足りず乗らなかった単位がある
     DroppedUnits,
+    /// 出力形式が表せない情報を省いた
+    FormatOmitsInfo,
 }
 
 /// 形式に依らず利用者に伝えるべき警告。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct ScoreWarning {
     pub code: ScoreWarningCode,
-    pub phrase: u32,
+    /// 曲全体についての警告（`FORMAT_OMITS_INFO`）では `None`
+    pub phrase: Option<u32>,
     pub note_idx: Option<u32>,
     pub message: String,
 }
@@ -193,7 +196,7 @@ fn warnings_of(result: &CheckResult) -> Vec<ScoreWarning> {
         let Some(phrase) = v.phrase else { continue };
         out.push(ScoreWarning {
             code,
-            phrase,
+            phrase: Some(phrase),
             note_idx: v.note_idx,
             message: v.message_ja.clone(),
         });
@@ -210,7 +213,7 @@ fn warnings_of(result: &CheckResult) -> Vec<ScoreWarning> {
             .collect();
         out.push(ScoreWarning {
             code: ScoreWarningCode::DroppedUnits,
-            phrase: line.phrase,
+            phrase: Some(line.phrase),
             note_idx: None,
             message: format!(
                 "フレーズ {}: 音符が足りず「{}」が書き出しに含まれていません。",

@@ -173,6 +173,23 @@ pub(crate) fn options_schema<T: JsonSchema>() -> Value {
     serde_json::to_value(schemars::schema_for!(T)).unwrap_or(Value::Null)
 }
 
+/// 整列の警告に、形式が省いた情報の警告を足す。`omitted` が空なら足さない。
+pub(crate) fn warnings_with_omitted(score: &AlignedScore, omitted: &[&str]) -> Vec<ScoreWarning> {
+    let mut warnings = score.warnings.clone();
+    if !omitted.is_empty() {
+        warnings.push(ScoreWarning {
+            code: ScoreWarningCode::FormatOmitsInfo,
+            phrase: None,
+            note_idx: None,
+            message: format!(
+                "この形式は {} を出力しません。必要なら json 形式で書き出してください。",
+                omitted.join("、")
+            ),
+        });
+    }
+    warnings
+}
+
 pub(crate) fn kind_str(kind: crate::align::SegmentKind) -> &'static str {
     use crate::align::SegmentKind;
     match kind {
@@ -251,7 +268,7 @@ pub(crate) mod testutil {
             ],
             warnings: vec![ScoreWarning {
                 code: ScoreWarningCode::RhythmChangedBySplit,
-                phrase: 1,
+                phrase: Some(1),
                 note_idx: Some(0),
                 message: "フレーズ 1: 分割しました。".to_string(),
             }],
@@ -294,8 +311,51 @@ mod tests {
             .export("csv", &sample_score(), &Value::Null, &mut sink)
             .expect("書き出せること");
         assert_eq!(report.files, vec!["memory.csv"]);
-        assert_eq!(report.warnings.len(), 1);
+        assert_eq!(report.warnings.len(), 2);
         assert_eq!(sink.files.len(), 1);
+    }
+
+    fn omitted_message(id: &str, score: &AlignedScore) -> Option<String> {
+        let report = ExporterRegistry::with_builtin()
+            .export(id, score, &Value::Null, &mut MemorySink::default())
+            .expect("書き出せること");
+        assert_eq!(report.warnings[..score.warnings.len()], score.warnings[..]);
+        let extra: Vec<_> = report.warnings[score.warnings.len()..].to_vec();
+        assert!(extra.len() <= 1, "{extra:?}");
+        extra.into_iter().next().map(|w| {
+            assert_eq!(w.code, ScoreWarningCode::FormatOmitsInfo);
+            assert_eq!((w.phrase, w.note_idx), (None, None));
+            w.message
+        })
+    }
+
+    #[test]
+    fn formats_warn_about_information_they_omit() {
+        let score = sample_score();
+        assert_eq!(omitted_message("json", &score), None);
+        let csv = omitted_message("csv", &score).expect("csv は警告すること");
+        assert!(csv.contains("ppq、テンポ、拍子"), "{csv}");
+        let text = omitted_message("text", &score).expect("text は警告すること");
+        assert!(text.contains("tick、長さ、音高、syllabic"), "{text}");
+    }
+
+    #[test]
+    fn omitted_items_follow_what_the_score_contains() {
+        let mut score = sample_score();
+        score.tempo.clear();
+        score.time_signatures.clear();
+        for n in &mut score.notes {
+            if let Some(l) = &mut n.lyric {
+                l.syllabic = None;
+            }
+        }
+        let csv = omitted_message("csv", &score).expect("ppq は常に省く");
+        assert!(!csv.contains("テンポ") && !csv.contains("拍子"), "{csv}");
+        let text = omitted_message("text", &score).expect("音符があれば警告すること");
+        assert!(!text.contains("syllabic"), "{text}");
+
+        score.notes.clear();
+        assert_eq!(omitted_message("text", &score), None);
     }
 
     #[test]

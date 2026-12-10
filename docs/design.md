@@ -131,7 +131,7 @@ AI に曲先（メロディ先行）で歌詞を書かせるのは難しい。LL
 - 表層と読みの対応は形態素の単位までしか取れない（5.1）。そのため、語の最初のモーラが乗る音符に語の表層を置き、同じ語の残りの音符の `surface` は空にする。
 - 英語の `reading` は、綴りを音節ごとに区切った断片（`hap`、`py`）。区切りは近似で、断片を連結すると表層に戻る（5.5）。音素（ARPAbet）と強勢は、解析結果の歌う単位（`SungUnit`）の `phonemes` と `stress` が持つ。
 - `syllabic`（`single` / `begin` / `middle` / `end`）で語内の位置を示す。MusicXML などで必要になる。`normal` だけに付け、他は `null`。区切りの最初の単位が語の先頭か、最後の単位が語の末尾かで決める（詰め込みで 2 語にまたがるときは、最初の単位の語の先頭と、最後の単位の語の末尾を見る）。日本語も同じ規則で、語の単位で付ける。
-- `warnings`（`code`、`phrase`、`note_idx`、`message`）: 詰め込み・分割でリズムが変わった箇所（`RHYTHM_CHANGED_BY_PACK`、`RHYTHM_CHANGED_BY_SPLIT`）と、乗らなかったモーラ（`DROPPED_UNITS`、行ごとに 1 件）。Exporter は、これに加えて、形式が表現できない情報を、黙って捨てずに `warnings` で返す。
+- `warnings`（`code`、`phrase`、`note_idx`、`message`）: 詰め込み・分割でリズムが変わった箇所（`RHYTHM_CHANGED_BY_PACK`、`RHYTHM_CHANGED_BY_SPLIT`）と、乗らなかったモーラ（`DROPPED_UNITS`、行ごとに 1 件）。Exporter は、これに加えて、形式が表現できない情報を、黙って捨てずに `warnings` で返す（`FORMAT_OMITS_INFO`、1 回の書き出しで 1 件まで、曲全体の警告なので `phrase` と `note_idx` は `null`）。省いた情報が入力に実際にあるときだけ挙げる。
 
 ## 4. MCP ツール
 
@@ -232,8 +232,8 @@ pub struct ExporterRegistry { /* id -> Box<dyn Exporter> */ }
 | id | 内容 | オプション | capabilities |
 |---|---|---|---|
 | `json` | AlignedScore をそのまま JSON に | `pretty`（既定 true） | per_note_lyrics、hold_notation、syllabic、tempo_map |
-| `csv` | 1 行 1 音符（`phrase,idx,tick,dur,pitch,kind,surface,reading,syllabic,lang`）。歌詞の無い音符は歌詞の列を空に。改行は LF、クォートは RFC 4180。`=` `+` `-` `@` タブ・CR で始まる欄は、表計算ソフトで数式として実行されないよう先頭に `'` を付ける | なし | per_note_lyrics、hold_notation、syllabic |
-| `text` | フレーズごとに `[phrase N \| bar B]`、表層をつないだ行、音符ごとの読み（空白区切り。伸ばしは `ー`、分割の後半は `+`、休みと歌詞なしは `_`） | なし | per_note_lyrics、hold_notation |
+| `csv` | 1 行 1 音符（`phrase,idx,tick,dur,pitch,kind,surface,reading,syllabic,lang`）。歌詞の無い音符は歌詞の列を空に。改行は LF、クォートは RFC 4180。`=` `+` `-` `@` タブ・CR で始まる欄は、表計算ソフトで数式として実行されないよう先頭に `'` を付ける。ppq・テンポ・拍子は出さず、`FORMAT_OMITS_INFO` で知らせる | なし | per_note_lyrics、hold_notation、syllabic |
+| `text` | フレーズごとに `[phrase N \| bar B]`、表層をつないだ行、音符ごとの読み（空白区切り。伸ばしは `ー`、分割の後半は `+`、休みと歌詞なしは `_`）。tick・長さ・音高・syllabic は出さず、`FORMAT_OMITS_INFO` で知らせる | なし | per_note_lyrics、hold_notation |
 
 - 歌声合成ソフト向けの形式は、フェーズ 7 で足す。
 

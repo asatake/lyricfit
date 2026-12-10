@@ -5,6 +5,7 @@ use serde_json::Value;
 use super::{
     AlignedScore, Capability, ExportError, ExportReport, ExportSink, ExportStatus, Exporter,
     ExporterInfo, NoOptions, kind_str, lang_str, options_schema, parse_options,
+    warnings_with_omitted,
 };
 
 const HEADER: &str = "phrase,idx,tick,dur,pitch,kind,surface,reading,syllabic,lang";
@@ -41,9 +42,21 @@ impl Exporter for CsvExporter {
         let file = sink.write_file("csv", render(score).as_bytes())?;
         Ok(ExportReport {
             files: vec![file],
-            warnings: score.warnings.clone(),
+            warnings: warnings_with_omitted(score, &omitted(score)),
         })
     }
+}
+
+/// 音符ごとの列に収まらない、曲全体の情報。
+fn omitted(score: &AlignedScore) -> Vec<&'static str> {
+    let mut out = vec!["ppq"];
+    if !score.tempo.is_empty() {
+        out.push("テンポ");
+    }
+    if !score.time_signatures.is_empty() {
+        out.push("拍子");
+    }
+    out
 }
 
 /// 改行は LF。表計算ソフトや各言語の CSV 読み込みが LF を受け付けるため、RFC 4180 の CRLF には揃えない。

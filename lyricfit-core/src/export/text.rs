@@ -7,7 +7,7 @@ use crate::lang::Language;
 
 use super::{
     AlignedNote, AlignedScore, Capability, ExportError, ExportReport, ExportSink, ExportStatus,
-    Exporter, ExporterInfo, NoOptions, options_schema, parse_options,
+    Exporter, ExporterInfo, NoOptions, options_schema, parse_options, warnings_with_omitted,
 };
 
 const HOLD: &str = "ー";
@@ -42,9 +42,25 @@ impl Exporter for TextExporter {
         let file = sink.write_file("txt", render(score).as_bytes())?;
         Ok(ExportReport {
             files: vec![file],
-            warnings: score.warnings.clone(),
+            warnings: warnings_with_omitted(score, &omitted(score)),
         })
     }
+}
+
+/// 歌詞カードに載せない、音符ごとの情報。
+fn omitted(score: &AlignedScore) -> Vec<&'static str> {
+    if score.notes.is_empty() {
+        return Vec::new();
+    }
+    let mut out = vec!["tick", "長さ", "音高"];
+    if score
+        .notes
+        .iter()
+        .any(|n| n.lyric.as_ref().is_some_and(|l| l.syllabic.is_some()))
+    {
+        out.push("syllabic");
+    }
+    out
 }
 
 fn render(score: &AlignedScore) -> String {
