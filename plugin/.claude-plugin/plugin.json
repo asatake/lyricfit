@@ -1,0 +1,11 @@
+{
+  "name": "lyricfit",
+  "version": "0.1.0",
+  "description": "曲先（メロディ先行）の作詞を支援する。MIDI のボーカルメロディに歌詞が乗るかを、ローカルの MCP サーバーで決定論的に検証する。",
+  "author": {
+    "name": "asatake"
+  },
+  "network": {
+    "hosts": []
+  }
+}
