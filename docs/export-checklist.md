@@ -24,6 +24,8 @@ cargo run -p lyricfit-core --example export_samples -- <出力先のディレク
 | CeVIO AI | | |
 | OpenUtau | | |
 
+OpenUtau は、調査（design.md 6.1）では MusicXML の取り込みが挙がっていない。まず「開けるか」を確かめ、開けなければ以降の行は空のままにする。
+
 ## MusicXML（`musicxml`）
 
 | 確認項目 | 見るファイル | 見るところ | Synthesizer V Studio 2 | VOICEVOX | CeVIO AI | OpenUtau |
@@ -31,7 +33,7 @@ cargo run -p lyricfit-core --example export_samples -- <出力先のディレク
 | 開けるか | `furusato-hiragana-extend` | 取り込みでエラーや警告が出ないか | | | | |
 | 歌詞のずれ | `furusato-hiragana-extend` | 1 音符 1 モーラで、歌詞が音符とずれていないか | | | | |
 | テンポ・拍子 | `furusato-hiragana-extend` | 3/4 拍子、4 分音符 = 80 になるか | | | | |
-| 延ばし（extend） | `furusato-hiragana-extend` | 3 フレーズ目の 8 分音符 2 つのメリスマが、前の音を伸ばして歌われるか（「la」などが入らないか） | | | | |
+| 延ばし（extend） | `furusato-hiragana-extend` | 3 フレーズ目の延ばしの音符が、前の音を伸ばして歌われるか（「la」などが入らないか）。延ばしの位置が実際の歌い方と違うのは整列の結果で、取り込みの問題ではない（design.md 9 章） | | | | |
 | 延ばし（dash） | `furusato-hiragana-dash` | 同上。歌詞「-」が延ばしとして解釈されるか | | | | |
 | 延ばし（long_vowel） | `furusato-hiragana-long_vowel` | 同上。歌詞「ー」が延ばしとして解釈されるか | | | | |
 | ひらがな | `furusato-hiragana-extend` | 正しく読まれるか | | | | |
@@ -39,7 +41,7 @@ cargo run -p lyricfit-core --example export_samples -- <出力先のディレク
 | ローマ字 | `furusato-romaji-extend` | 正しく読まれるか（`shi`、`tsu` など） | | | | |
 | 日本語の syllabic | `furusato-hiragana-extend` | `begin`／`end` で、かなが語としてつながったり、割れたりしないか | | | | |
 | 英語の音節 | `twinkle-extend` | 音節の断片（`Twin`、`kle`）と `syllabic` で、語として正しく歌われるか | | | | |
-| 英語の延ばし | `twinkle-extend` | 2 分音符の語が伸びて歌われるか | | | | |
+| 英語の長い音符 | `twinkle-extend` | 2 分音符の語（star、are など）が長さどおりに歌われるか。きらきら星には延ばし（hold）が無いため、`twinkle-*` の 3 ファイルは同じ内容 | | | | |
 | タイ | （下の追加の確認） | 小節線をまたぐ音符が 1 音になるか、後半に「la」などが入らないか | | | | |
 | 詰め込み・分割 | （下の追加の確認） | 2 モーラを 1 音符に置いた歌詞（例: 「あめ」）と、分割した音符の後半が歌われるか | | | | |
 | 3 連符など | （下の追加の確認） | `<type>` の無い音符が、長さどおりに取り込まれるか | | | | |

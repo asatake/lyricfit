@@ -10,6 +10,7 @@
 | ファイル | 曲名 | 作詞（没年） | 作曲（没年） | 歌詞の出典 | MIDI の出典 | 権利状況の根拠 |
 |---|---|---|---|---|---|---|
 | `furusato.mid`、`furusato.txt` | 故郷（ふるさと）1 番 | 高野辰之（1947 年没） | 岡野貞一（1941 年没） | 1914 年『尋常小学唱歌（第六学年用）』。かな書きにした | 自作。`lyricfit-core/examples/make_public_fixtures.rs` で生成した。旋律は ja.wikipedia「故郷 (唱歌)」掲載の楽譜を参照し、原調のト長調で打ち込んだ | 作詞者、作曲者とも没後 70 年を過ぎている。旧法の没後 50 年でも 1992 年（岡野）、1998 年（高野）に満了しており、2018 年の保護期間延長の対象にならない |
-| `twinkle.mid`、`twinkle.txt` | Twinkle, Twinkle, Little Star | Jane Taylor（1824 年没） | フランス民謡「Ah! vous dirai-je, maman」（18 世紀、作曲者不詳） | Jane Taylor の詩（1806 年）。1 行を旋律の 2 小節に当てる | 自作。`make_public_fixtures.rs` で生成した。ハ長調 | 作詞者の没後 200 年に近く、旋律は 18 世紀の伝承曲で、ともに保護期間が終わっている |
+| `twinkle.mid`、`twinkle.txt` | Twinkle, Twinkle, Little Star | Jane Taylor（1824 年没） | フランス民謡「Ah! vous dirai-je, maman」（18 世紀、作曲者不詳） | Jane Taylor の詩（1806 年）。1 行を旋律の 2 小節に当てる | 自作。`make_public_fixtures.rs` で生成した。ハ長調 | 作詞者の没後 200 年を過ぎ、旋律は 18 世紀の伝承曲で、ともに保護期間が終わっている |
 
 - 2 曲とも、旋律の打ち込みはまだ楽譜と耳で照合していない。ユーザーが確認する。
+- ふるさとの 14 小節目の「ド」の高さは、資料で食い違う（ja.wikipedia の楽譜のソースでは 1 オクターブ下、他の資料の音域では最初の「ド」と同じ高さ）。いまは最初の「ド」と同じ高さ（G4）にしている。
