@@ -27,6 +27,22 @@ claude mcp add --transport stdio --scope user lyricfit -- /絶対パス/target/r
 - 確認: `claude mcp list`、または Claude Code の中で `/mcp`。外すときは `claude mcp remove lyricfit`。
 - 相対パスの `midi_path` と `output_dir` は、サーバーの作業ディレクトリ（Claude Code を起動したディレクトリ）を基準に解決される。絶対パスで渡すのが確実。
 
+## プラグインとして使う
+
+MCP サーバーと作詞の skill を、Claude Code のプラグインとしてまとめて読み込める。上の `claude mcp add` の代わりに使う（両方を登録すると、同じツールが 2 組見える）。
+
+```sh
+cargo build --release -p lyricfit-mcp
+install -D target/release/lyricfit-mcp plugin/bin/lyricfit-mcp
+claude --plugin-dir ./plugin
+```
+
+- `plugin/bin/` はコミットしない。ビルドし直したら、コピーもし直す。
+- Claude Code の中で `/lyricfit:write-lyrics /絶対パス/vocal.mid` と打つと、作詞を始める。「この MIDI に歌詞を付けたい」と頼んでも呼ばれる。
+- skill は、聞き取り、フレーズの確認、意味のドラフト、フィット、`check_lyrics` での確認と書き直し（セクションごとに 3 回まで）、書き出しの順に進める。手順は `plugin/skills/write-lyrics/SKILL.md`。
+- 確認: Claude Code の中で `/mcp` に `plugin:lyricfit:lyricfit` が出る。
+- 使ってみて歌いにくかった箇所は、`docs/usage-notes-template.md` を `fixtures/private/notes/` に写して書く（コミットしない）。
+
 ## ツール
 
 | ツール | 役割 |

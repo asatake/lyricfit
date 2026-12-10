@@ -439,6 +439,24 @@ Go と Rust を比較して、Rust を選んだ。決め手は日本語のアク
 - MCP サーバーと skill を、Claude Code のプラグインにまとめる。
 - 実際のプロジェクトの曲で使ってみて、歌いにくかった箇所のメモを残す（8 章）。
 
+構成:
+
+```
+plugin/
+  .claude-plugin/plugin.json   # name: lyricfit。network.hosts は空
+  .mcp.json                    # サーバー名 lyricfit。${CLAUDE_PLUGIN_ROOT}/bin/lyricfit-mcp を起動する
+  bin/                         # ビルドしたバイナリを手でコピーする（コミットしない）
+  skills/write-lyrics/
+    SKILL.md                   # 作詞の手順。/lyricfit:write-lyrics で呼ぶ
+    violations.md              # 違反コードごとの直し方
+```
+
+- 読み込みは `claude --plugin-dir ./plugin`。マーケットプレイスとインストールの経路は、フェーズ 8 で決める。
+- ツール名は `mcp__plugin_lyricfit_lyricfit__<tool>`。skill の `allowed-tools` には、ファイルを書かない 3 つ（`analyze_melody`、`check_lyrics`、`list_export_formats`）だけを入れる。`export_alignment` は毎回ユーザーの許可を通す。
+- skill の書き直しの規則: 対象は `error` と `warn`。`info` は伝えるだけ。1 セクションにつき、書き直して呼び直すのは 3 回まで。残ったら、受け入れる、整列の設定を変える、ユーザーが直す、の選択肢を示す。
+- skill は、`midi_path` と `output_dir` を絶対パスで渡し、旋律を常に `midi_path` で渡す。部分的な確認では、`must_include` にフレーズを指定する（省くと、渡した行の中だけを探すため）。
+- 歌いにくかった箇所のメモは、`docs/usage-notes-template.md` を写して `fixtures/private/notes/` に書く（未発表の歌詞を含むため、コミットしない）。
+
 ### フェーズ 7: 歌声合成ソフト向けの出力形式
 
 - Exporter（4.5）を、6.1 の優先順位で足していく。MusicXML、歌詞付き SMF、UST / USTX、ufdata、SVP の順。
@@ -489,5 +507,10 @@ Go と Rust を比較して、Rust を選んだ。決め手は日本語のアク
 - 必須フレーズは表記でだけ照合する。かな書きと漢字書きの違い（「君」と「きみ」）は見つからない扱いになる。
 - Claude Code から接続しての動作確認（フェーズ 5 の完了条件）は、利用者が README の手順で行う。自動のテストは、stdio でバイナリを起動して JSON-RPC で 4 つのツールを呼ぶところまで。
 - 非エンジニア向けの導入方法（ワンクリック導入の形式）の仕様確認。
+- プラグインのバイナリの置き方。いまは利用者がビルドして `plugin/bin/` にコピーする。配布（フェーズ 8）で、OS ごとのバイナリの同梱か、取得の方法を決める。
+- プラグインの MCP サーバーの作業ディレクトリは、Claude Code の文書に書かれていない。skill は絶対パスで渡す前提にしている。
+- README の `claude mcp add` で登録したサーバーと、プラグインのサーバーは別物として並ぶ（同じツールが 2 組見える）。どちらか一方にする運用で、いまは対処していない。
+- ライセンス。リポジトリにも `plugin.json` にも、まだライセンスが無い。`claude plugin validate` は、プラグインディレクトリへの提出には LICENSE が要ると警告する。配布前に決める。
+- skill の書き直しの上限（3 回）と、セクション単位での確認の大きさが、実際の曲で妥当か。使ってみてから見直す。
 - プロダクト名（仮称 lyricfit）。
 - 実際に使うプロジェクトの曲の、言語・ジャンル・テンポ。MIDI で書き出せる状態か。
