@@ -10,6 +10,21 @@ pub(crate) struct BeatInfo {
     pub syncopated: bool,
 }
 
+/// 拍子の格子だけで決めた小節 1 つ。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code)]
+pub(crate) struct BarSpan {
+    /// 1 始まりの小節番号
+    pub number: u32,
+    pub start: u64,
+    pub end: u64,
+    pub num: u8,
+    pub den: u16,
+}
+
+/// 列挙する小節数の上限。壊れた入力で巨大な配列を作らないための歯止め。
+const MAX_BARS: u64 = 1_000_000;
+
 /// 拍子が変わらない区間。
 #[derive(Debug, Clone)]
 struct Segment {
@@ -128,6 +143,44 @@ impl MeterMap {
             tolerance: tolerance_ticks,
             syncopation: syncopation_ticks,
         }
+    }
+
+    /// tick 0 から `end` を含む小節までを、拍子の格子だけで列挙する（吸着しない）。
+    ///
+    /// 拍子が小節の途中で変わると、その小節は変更位置で終わる短い 1 小節になる。
+    /// 小節線が整数 tick にならない拍子（例: PPQ 480 の 1/256 拍子）や、
+    /// 小節数が多すぎるときは `None`。最初の区間は tick 0 から始まるものとして扱う。
+    #[allow(dead_code)]
+    pub(crate) fn bars_until(&self, end: u64) -> Option<Vec<BarSpan>> {
+        let mut bars = Vec::new();
+        let mut number: u32 = 1;
+        for (i, seg) in self.segments.iter().enumerate() {
+            let scaled_len = u128::from(seg.num) * self.grid;
+            let den = u128::from(seg.den);
+            if !scaled_len.is_multiple_of(den) {
+                return None;
+            }
+            let bar_len = u64::try_from(scaled_len / den).ok()?;
+            let origin = if i == 0 { 0 } else { seg.tick };
+            let limit = self.segments.get(i + 1).map(|n| n.tick);
+            let mut start = origin;
+            while limit.is_none_or(|l| start < l) && (start < end || (i == 0 && bars.is_empty())) {
+                let natural_end = start.checked_add(bar_len)?;
+                bars.push(BarSpan {
+                    number,
+                    start,
+                    end: limit.map_or(natural_end, |l| natural_end.min(l)),
+                    num: seg.num,
+                    den: seg.den,
+                });
+                if bars.len() as u64 > MAX_BARS {
+                    return None;
+                }
+                number = number.checked_add(1)?;
+                start = natural_end;
+            }
+        }
+        Some(bars)
     }
 
     /// 開始 `tick`、終了 `end` の音符の小節番号と拍の強さを返す。
@@ -446,5 +499,80 @@ mod tests {
                 syncopated: true
             }
         );
+    }
+
+    fn spans(m: &MeterMap, end: u64) -> Vec<(u32, u64, u64, u8, u16)> {
+        m.bars_until(end)
+            .expect("列挙できること")
+            .iter()
+            .map(|b| (b.number, b.start, b.end, b.num, b.den))
+            .collect()
+    }
+
+    #[test]
+    fn bars_follow_the_grid_in_four_four() {
+        let m = meter(&[ts(0, 4, 4)]);
+        assert_eq!(
+            spans(&m, 2000),
+            vec![(1, 0, 1920, 4, 4), (2, 1920, 3840, 4, 4)]
+        );
+        // 終端がちょうど小節線なら、次の小節は作らない
+        assert_eq!(spans(&m, 1920), vec![(1, 0, 1920, 4, 4)]);
+    }
+
+    #[test]
+    fn bars_exist_even_for_zero_end() {
+        assert_eq!(spans(&meter(&[]), 0), vec![(1, 0, 1920, 4, 4)]);
+    }
+
+    #[test]
+    fn bars_in_three_four_and_six_eight() {
+        assert_eq!(
+            spans(&meter(&[ts(0, 3, 4)]), 1500),
+            vec![(1, 0, 1440, 3, 4), (2, 1440, 2880, 3, 4)]
+        );
+        assert_eq!(
+            spans(&meter(&[ts(0, 6, 8)]), 1500),
+            vec![(1, 0, 1440, 6, 8), (2, 1440, 2880, 6, 8)]
+        );
+    }
+
+    #[test]
+    fn meter_change_on_a_bar_line_continues_numbering() {
+        let m = meter(&[ts(0, 4, 4), ts(1920, 3, 4)]);
+        assert_eq!(
+            spans(&m, 3400),
+            vec![
+                (1, 0, 1920, 4, 4),
+                (2, 1920, 3360, 3, 4),
+                (3, 3360, 4800, 3, 4)
+            ]
+        );
+    }
+
+    #[test]
+    fn meter_change_inside_a_bar_makes_a_short_bar() {
+        let m = meter(&[ts(0, 4, 4), ts(2400, 3, 4)]);
+        assert_eq!(
+            spans(&m, 3000),
+            vec![
+                (1, 0, 1920, 4, 4),
+                (2, 1920, 2400, 4, 4),
+                (3, 2400, 3840, 3, 4)
+            ]
+        );
+        // MeterMap の小節番号の数え方と一致する
+        assert_eq!(m.locate(2400, 2401).bar, 3);
+    }
+
+    #[test]
+    fn non_integer_bar_lines_are_none() {
+        let m = MeterMap::new(&[ts(0, 1, 256)], PPQ, 30, 240, &[]);
+        assert_eq!(m.bars_until(100), None);
+    }
+
+    #[test]
+    fn too_many_bars_are_none() {
+        assert_eq!(meter(&[ts(0, 1, 4)]).bars_until(u64::MAX), None);
     }
 }
