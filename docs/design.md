@@ -139,7 +139,7 @@ MCP サーバー（`lyricfit-mcp`）は rmcp で stdio に 4 つのツールを�
 
 - 失敗の返し方: 利用者が直せる失敗（ファイルが無い、フレーズ番号が無い、設定が不正、既存ファイルがある）は、ツールの結果のエラー（`isError: true`、日本語のメッセージ）で返す。JSON-RPC のエラーは、クライアントで中身が見えないため使わない。
 - 旋律の渡し方（check_lyrics、export_alignment で共通）: `midi_path`（と解析設定 `analyze_options`）か、analyze_melody の出力 `melody` の、どちらか 1 つ。両方、どちらも無し、`melody` と `analyze_options` の組み合わせはエラー（指定が黙って無視されないように）。通常は `midi_path` を使い、LLM が大きな JSON を書き写さずに済むようにする。
-- パスは受けたまま使う（相対パスはサーバーの作業ディレクトリ基準）。MIDI ファイルは 16 MiB まで。
+- パスは受けたまま使う（相対パスはサーバーの作業ディレクトリ基準）。MIDI ファイルは通常のファイル（FIFO やデバイスは不可）で、16 MiB まで。
 
 ### 4.1 analyze_melody
 

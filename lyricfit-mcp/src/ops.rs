@@ -82,6 +82,14 @@ pub fn export(
 const MAX_MIDI_BYTES: u64 = 16 * 1024 * 1024;
 
 fn analyze_file(path: &str, options: &AnalyzeOptions) -> Result<Melody, String> {
+    // FIFO やデバイスを指すと、読み込みが終わらずにツールの呼び出しが止まるため、通常のファイルだけを読む
+    let meta =
+        fs::metadata(path).map_err(|e| format!("MIDI ファイル「{path}」を読めません: {e}"))?;
+    if !meta.is_file() {
+        return Err(format!(
+            "「{path}」は通常のファイルではありません。MIDI ファイルのパスを指定してください"
+        ));
+    }
     let file =
         fs::File::open(path).map_err(|e| format!("MIDI ファイル「{path}」を読めません: {e}"))?;
     let mut data = Vec::new();
@@ -369,6 +377,17 @@ mod tests {
         .unwrap_err();
         assert!(err.contains("/nonexistent/x.mid"), "{err}");
         assert!(err.contains("読めません"), "{err}");
+    }
+
+    #[test]
+    fn midi_path_must_be_a_regular_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let err = analyze(AnalyzeParams {
+            midi_path: dir.path().display().to_string(),
+            options: None,
+        })
+        .unwrap_err();
+        assert!(err.contains("通常のファイルではありません"), "{err}");
     }
 
     #[test]
