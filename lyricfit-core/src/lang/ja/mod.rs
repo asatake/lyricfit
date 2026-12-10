@@ -1,7 +1,7 @@
 //! 日本語の言語処理（jpreprocess によるモーラ・アクセント句の取り出し）。
 
 pub mod mora;
-mod span;
+pub(crate) mod span;
 
 use jpreprocess::{DefaultTokenizer, JPreprocess};
 use jpreprocess_core::pos::POS;
@@ -101,6 +101,8 @@ impl<'a> LineBuilder<'a> {
                 text,
                 word: word_index,
                 voiced: m.is_voiced,
+                stress: None,
+                phonemes: Vec::new(),
             });
         }
         let unit_end = to_u32(self.units.len());
@@ -134,6 +136,8 @@ impl<'a> LineBuilder<'a> {
                 start: unit_start,
                 end: unit_end,
             },
+            lang: Language::Ja,
+            alt_unit_counts: Vec::new(),
         });
 
         // 記号（モーラ 0）はアクセント句に入れない
@@ -183,15 +187,6 @@ impl<'a> LineBuilder<'a> {
                 code: LangWarningCode::UnknownWord,
                 message: format!(
                     "「{original}」は辞書にないため、モーラ数を数えられません。かな書きに直してください。"
-                ),
-                span,
-            });
-        }
-        if has_moras && original.chars().any(span::is_latin_letter) {
-            self.warnings.push(LangWarning {
-                code: LangWarningCode::LatinReadAsKana,
-                message: format!(
-                    "「{original}」は英字を片仮名読みしています。英語の処理には対応していないため、読みを確かめてください。"
                 ),
                 span,
             });
@@ -312,6 +307,7 @@ mod tests {
             UnitKind::Sokuon => 'Q',
             UnitKind::Hatsuon => 'H',
             UnitKind::Choon => 'C',
+            UnitKind::Syllable => 'L',
         }
     }
 
@@ -366,13 +362,8 @@ mod tests {
             ),
             // 数字は読みに変換される
             ("3時", &["サ", "ン", "ジ"], "NHN", &[NumberReading]),
-            // 英字は片仮名読みされる
-            (
-                "ABC",
-                &["エ", "イ", "ビ", "ー", "シ", "ー"],
-                "NNNCNC",
-                &[LatinReadAsKana],
-            ),
+            // 単体の JapaneseAnalyzer は英字を片仮名で読み、警告しない（英語に回すのは LyricsAnalyzer）
+            ("ABC", &["エ", "イ", "ビ", "ー", "シ", "ー"], "NNNCNC", &[]),
             // 辞書にない漢字はモーラ数を数えられない
             ("𠮷", &[], "", &[UnknownWord]),
             // 辞書にないかな列の誤分割（らっち + ょ）を直す
@@ -473,7 +464,7 @@ mod tests {
 
     #[test]
     fn spans_follow_the_original_input() {
-        let line = analyze("3時にABCで");
+        let line = analyze("3時に東京で");
         let spans: Vec<(&str, Option<(u32, u32)>)> = line
             .words
             .iter()
@@ -485,8 +476,8 @@ mod tests {
                 ("三", None),
                 ("時", Some((1, 2))),
                 ("に", Some((2, 3))),
-                ("ABC", Some((3, 6))),
-                ("で", Some((6, 7))),
+                ("東京", Some((3, 5))),
+                ("で", Some((5, 6))),
             ]
         );
         let warning_spans: Vec<(LangWarningCode, Option<(u32, u32)>)> = line
@@ -496,10 +487,7 @@ mod tests {
             .collect();
         assert_eq!(
             warning_spans,
-            [
-                (LangWarningCode::NumberReading, Some((0, 1))),
-                (LangWarningCode::LatinReadAsKana, Some((3, 6))),
-            ]
+            [(LangWarningCode::NumberReading, Some((0, 1)))]
         );
     }
 

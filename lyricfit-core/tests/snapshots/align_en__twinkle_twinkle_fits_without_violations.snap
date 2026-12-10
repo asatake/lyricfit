@@ -1,0 +1,285 @@
+---
+source: lyricfit-core/tests/align_en.rs
+expression: r
+---
+{
+  "lines": [
+    {
+      "phrase": 0,
+      "analysis": {
+        "language": "en",
+        "text": "Twinkle, twinkle, little star",
+        "words": [
+          {
+            "surface": "Twinkle",
+            "span": {
+              "start": 0,
+              "end": 7
+            },
+            "reading": "Twin-kle",
+            "class": "content",
+            "pos": "英単語",
+            "units": {
+              "start": 0,
+              "end": 2
+            },
+            "lang": "en"
+          },
+          {
+            "surface": "twinkle",
+            "span": {
+              "start": 9,
+              "end": 16
+            },
+            "reading": "twin-kle",
+            "class": "content",
+            "pos": "英単語",
+            "units": {
+              "start": 2,
+              "end": 4
+            },
+            "lang": "en"
+          },
+          {
+            "surface": "little",
+            "span": {
+              "start": 18,
+              "end": 24
+            },
+            "reading": "lit-tle",
+            "class": "content",
+            "pos": "英単語",
+            "units": {
+              "start": 4,
+              "end": 6
+            },
+            "lang": "en"
+          },
+          {
+            "surface": "star",
+            "span": {
+              "start": 25,
+              "end": 29
+            },
+            "reading": "star",
+            "class": "content",
+            "pos": "英単語",
+            "units": {
+              "start": 6,
+              "end": 7
+            },
+            "lang": "en"
+          }
+        ],
+        "units": [
+          {
+            "text": "Twin",
+            "kind": "syllable",
+            "word": 0,
+            "voiced": true,
+            "stress": "primary",
+            "phonemes": [
+              "T",
+              "W",
+              "IH1",
+              "NG"
+            ]
+          },
+          {
+            "text": "kle",
+            "kind": "syllable",
+            "word": 0,
+            "voiced": true,
+            "stress": "unstressed",
+            "phonemes": [
+              "K",
+              "AH0",
+              "L"
+            ]
+          },
+          {
+            "text": "twin",
+            "kind": "syllable",
+            "word": 1,
+            "voiced": true,
+            "stress": "primary",
+            "phonemes": [
+              "T",
+              "W",
+              "IH1",
+              "NG"
+            ]
+          },
+          {
+            "text": "kle",
+            "kind": "syllable",
+            "word": 1,
+            "voiced": true,
+            "stress": "unstressed",
+            "phonemes": [
+              "K",
+              "AH0",
+              "L"
+            ]
+          },
+          {
+            "text": "lit",
+            "kind": "syllable",
+            "word": 2,
+            "voiced": true,
+            "stress": "primary",
+            "phonemes": [
+              "L",
+              "IH1"
+            ]
+          },
+          {
+            "text": "tle",
+            "kind": "syllable",
+            "word": 2,
+            "voiced": true,
+            "stress": "unstressed",
+            "phonemes": [
+              "T",
+              "AH0",
+              "L"
+            ]
+          },
+          {
+            "text": "star",
+            "kind": "syllable",
+            "word": 3,
+            "voiced": true,
+            "stress": "primary",
+            "phonemes": [
+              "S",
+              "T",
+              "AA1",
+              "R"
+            ]
+          }
+        ],
+        "accent_phrases": [],
+        "warnings": []
+      },
+      "segments": [
+        {
+          "note_idx": 0,
+          "tick": 0,
+          "dur": 480,
+          "pitch": 60,
+          "kind": "normal",
+          "units": [
+            0
+          ],
+          "reading": "Twin",
+          "surface": "Twinkle"
+        },
+        {
+          "note_idx": 1,
+          "tick": 480,
+          "dur": 480,
+          "pitch": 60,
+          "kind": "normal",
+          "units": [
+            1
+          ],
+          "reading": "kle",
+          "surface": ""
+        },
+        {
+          "note_idx": 2,
+          "tick": 960,
+          "dur": 480,
+          "pitch": 67,
+          "kind": "normal",
+          "units": [
+            2
+          ],
+          "reading": "twin",
+          "surface": "twinkle"
+        },
+        {
+          "note_idx": 3,
+          "tick": 1440,
+          "dur": 480,
+          "pitch": 67,
+          "kind": "normal",
+          "units": [
+            3
+          ],
+          "reading": "kle",
+          "surface": ""
+        },
+        {
+          "note_idx": 4,
+          "tick": 1920,
+          "dur": 480,
+          "pitch": 69,
+          "kind": "normal",
+          "units": [
+            4
+          ],
+          "reading": "lit",
+          "surface": "little"
+        },
+        {
+          "note_idx": 5,
+          "tick": 2400,
+          "dur": 480,
+          "pitch": 69,
+          "kind": "normal",
+          "units": [
+            5
+          ],
+          "reading": "tle",
+          "surface": ""
+        },
+        {
+          "note_idx": 6,
+          "tick": 2880,
+          "dur": 960,
+          "pitch": 67,
+          "kind": "normal",
+          "units": [
+            6
+          ],
+          "reading": "star",
+          "surface": "star"
+        }
+      ],
+      "dropped_units": [],
+      "cost": 0.0,
+      "cost_breakdown": {
+        "pack_special": 0.0,
+        "pack": 0.0,
+        "split": 0.0,
+        "melisma": 0.0,
+        "melisma_forced": 0.0,
+        "unused_note": 0.0,
+        "dropped_mora": 0.0,
+        "particle_on_strong": 0.0,
+        "special_on_strong": 0.0,
+        "unstressed_on_strong": 0.0,
+        "closed_on_long": 0.0,
+        "accent_mismatch": 0.0
+      }
+    }
+  ],
+  "violations": [],
+  "total_cost": 0.0,
+  "cost_breakdown": {
+    "pack_special": 0.0,
+    "pack": 0.0,
+    "split": 0.0,
+    "melisma": 0.0,
+    "melisma_forced": 0.0,
+    "unused_note": 0.0,
+    "dropped_mora": 0.0,
+    "particle_on_strong": 0.0,
+    "special_on_strong": 0.0,
+    "unstressed_on_strong": 0.0,
+    "closed_on_long": 0.0,
+    "accent_mismatch": 0.0
+  }
+}

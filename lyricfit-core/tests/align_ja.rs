@@ -5,7 +5,7 @@ mod common;
 
 use common::{SmfBuilder, TrackBuilder};
 use lyricfit_core::align::{AlignOptions, CheckResult, LineInput, ViolationCode, check_lyrics};
-use lyricfit_core::lang::ja::JapaneseAnalyzer;
+use lyricfit_core::lang::{Language, LyricsAnalyzer};
 use lyricfit_core::melody::{AnalyzeOptions, Melody, analyze_smf};
 use midly::Format;
 
@@ -26,10 +26,11 @@ fn melody(notes: &[(u64, u8)]) -> Melody {
 }
 
 fn check_with(melody: &Melody, text: &str, opts: &AlignOptions) -> CheckResult {
-    let analyzer = JapaneseAnalyzer::new().expect("辞書を読み込めること");
+    let analyzer = LyricsAnalyzer::new().expect("辞書を読み込めること");
     let lines = [LineInput {
         phrase: 0,
         text: text.to_string(),
+        language: Language::Ja,
     }];
     check_lyrics(melody, &lines, &analyzer, opts).expect("検証できること")
 }
@@ -130,10 +131,11 @@ fn second_phrase_reports_song_wide_note_indices() {
     let m = analyze_smf(&bytes, &AnalyzeOptions::default()).expect("解析できること");
     assert_eq!(m.phrases.len(), 2);
 
-    let analyzer = JapaneseAnalyzer::new().expect("辞書を読み込めること");
+    let analyzer = LyricsAnalyzer::new().expect("辞書を読み込めること");
     let lines = [LineInput {
         phrase: 1,
         text: "を渡す".to_string(),
+        language: Language::Ja,
     }];
     let r = check_lyrics(&m, &lines, &analyzer, &AlignOptions::default()).expect("検証できること");
 

@@ -13,6 +13,8 @@ pub struct AlignOptions {
     pub allow_pack: bool,
     /// 2 モーラ載せられる音符を半分に分け、モーラを 1 つずつ置くことを許す（リズムが変わる）
     pub allow_split: bool,
+    /// 1 音節語の強勢も判定する。CMUdict の 1 音節語の強勢は機能語で揺れが大きい（of は強、the は弱）ため、既定は判定しない
+    pub stress_monosyllables: bool,
     pub costs: CostWeights,
 }
 
@@ -21,6 +23,7 @@ impl Default for AlignOptions {
         Self {
             allow_pack: true,
             allow_split: false,
+            stress_monosyllables: false,
             costs: CostWeights::default(),
         }
     }
@@ -48,6 +51,8 @@ pub struct CostWeights {
     pub particle_on_strong: f64,
     /// 強拍に ッ・ン・ー が乗る
     pub special_on_strong: f64,
+    /// 多音節語の強勢のない音節が強拍に乗る
+    pub unstressed_on_strong: f64,
     /// 長い音符の最後に ッ・ン が乗る
     pub closed_on_long: f64,
     /// 語のアクセントの上がり下がりと、旋律の上がり下がりが逆になる
@@ -68,6 +73,7 @@ impl Default for CostWeights {
             dropped_mora: 8.0,
             particle_on_strong: 1.5,
             special_on_strong: 1.5,
+            unstressed_on_strong: 1.5,
             closed_on_long: 1.0,
             accent_mismatch: 0.3,
             medium_beat_factor: 0.5,
@@ -87,6 +93,7 @@ impl AlignOptions {
         check_non_negative("costs.dropped_mora", c.dropped_mora)?;
         check_non_negative("costs.particle_on_strong", c.particle_on_strong)?;
         check_non_negative("costs.special_on_strong", c.special_on_strong)?;
+        check_non_negative("costs.unstressed_on_strong", c.unstressed_on_strong)?;
         check_non_negative("costs.closed_on_long", c.closed_on_long)?;
         check_non_negative("costs.accent_mismatch", c.accent_mismatch)?;
         check_non_negative("costs.medium_beat_factor", c.medium_beat_factor)?;
@@ -130,5 +137,7 @@ mod tests {
         assert_eq!(o.costs.pack, 5.0);
         assert_eq!(o.costs.split, 3.0);
         assert!(o.allow_pack);
+        assert!(!o.stress_monosyllables);
+        assert_eq!(o.costs.unstressed_on_strong, 1.5);
     }
 }

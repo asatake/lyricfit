@@ -2,7 +2,7 @@
 //!
 //! コストの項目はすべて 1 回の遷移だけで決まるため、最小コストは経路上の内訳の合計と一致する。
 
-use crate::lang::{LyricLine, UnitKind, WordClass};
+use crate::lang::{LyricLine, Stress, UnitKind, WordClass};
 use crate::melody::{BeatStrength, Note, Phrase};
 
 use super::CostBreakdown;
@@ -76,6 +76,8 @@ pub(crate) struct Events {
     pub special_on_strong: bool,
     pub closed_on_long: bool,
     pub accent_mismatch: bool,
+    /// 多音節語の強勢のない音節が強拍に乗った
+    pub unstressed_on_strong: bool,
 }
 
 /// 経路の 1 手。
@@ -123,6 +125,22 @@ impl Ctx<'_> {
             .get(j)
             .and_then(|u| self.line.words.get(u.word as usize))
             .is_some_and(|w| w.class == WordClass::Particle)
+    }
+
+    /// 強勢の判定対象になる、強勢のない音節か。1 音節語は `stress_monosyllables` のときだけ対象にする。
+    fn is_judged_unstressed(&self, j: usize) -> bool {
+        let Some(unit) = self.line.units.get(j) else {
+            return false;
+        };
+        if unit.stress != Some(Stress::Unstressed) {
+            return false;
+        }
+        self.opts.stress_monosyllables
+            || self
+                .line
+                .words
+                .get(unit.word as usize)
+                .is_some_and(|w| w.units.end.saturating_sub(w.units.start) >= 2)
     }
 
     /// 遷移の可否とコスト。置けない遷移は `None`。
@@ -186,6 +204,10 @@ impl Ctx<'_> {
         if self.is_particle(j) {
             cost.particle_on_strong = w.particle_on_strong * scale;
             ev.particle_on_strong = strong;
+        }
+        if self.is_judged_unstressed(j) {
+            cost.unstressed_on_strong = w.unstressed_on_strong * scale;
+            ev.unstressed_on_strong = strong;
         }
         if is_special(first) {
             cost.special_on_strong = w.special_on_strong * scale;
@@ -322,7 +344,8 @@ pub(crate) fn align(phrase: &Phrase, line: &LyricLine, opts: &AlignOptions) -> P
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::align::testutil::{line_of, note, phrase_of, plain_line};
+    use crate::align::testutil::{english_line, line_of, note, phrase_of, plain_line};
+    use crate::lang::Stress::{Primary, Unstressed};
     use crate::lang::UnitKind::{Hatsuon, Normal, Sokuon};
     use crate::lang::WordClass::{Content, Particle};
     use BeatStrength::{Medium, Strong, Weak};
@@ -442,6 +465,55 @@ mod tests {
         );
         assert_eq!(medium.cost.particle_on_strong, 0.75);
         assert!(!medium.steps[0].events.particle_on_strong);
+    }
+
+    fn happy() -> LyricLine {
+        english_line(&[(
+            "happy",
+            &[("hap", Primary), ("py", Unstressed)][..],
+            &[][..],
+        )])
+    }
+
+    fn happy_with_second_on(beat: BeatStrength) -> Path {
+        let notes = vec![note(0, Weak, 60), note(1, beat, 60)];
+        align(&phrase_of(notes), &happy(), &AlignOptions::default())
+    }
+
+    #[test]
+    fn unstressed_syllable_of_a_polysyllabic_word_on_strong_costs_full() {
+        let p = happy_with_second_on(Strong);
+        assert_eq!(p.cost.unstressed_on_strong, 1.5);
+        assert!(p.steps[1].events.unstressed_on_strong);
+        assert!(!p.steps[0].events.unstressed_on_strong);
+    }
+
+    #[test]
+    fn unstressed_syllable_on_medium_is_scaled_and_not_flagged() {
+        let p = happy_with_second_on(Medium);
+        assert_eq!(p.cost.unstressed_on_strong, 0.75);
+        assert!(!p.steps[1].events.unstressed_on_strong);
+    }
+
+    #[test]
+    fn unstressed_syllable_on_weak_is_free() {
+        let p = happy_with_second_on(Weak);
+        assert_eq!(p.cost.total(), 0.0);
+    }
+
+    #[test]
+    fn monosyllable_stress_is_judged_only_when_enabled() {
+        let line = english_line(&[("the", &[("the", Unstressed)][..], &[][..])]);
+        let phrase = || phrase_of(vec![note(0, Strong, 60)]);
+        let off = align(&phrase(), &line, &AlignOptions::default());
+        assert_eq!(off.cost.unstressed_on_strong, 0.0);
+        let opts = AlignOptions {
+            stress_monosyllables: true,
+            ..AlignOptions::default()
+        };
+        let on = align(&phrase(), &line, &opts);
+        assert_eq!(on.cost.unstressed_on_strong, 1.5);
+        assert!(on.steps[0].events.unstressed_on_strong);
     }
 
     #[test]
