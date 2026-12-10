@@ -63,6 +63,7 @@ expression: "analyze(\"橋を渡る\")"
   "words": [
     {
       "class": "content",
+      "lang": "ja",
       "pos": "名詞,一般,*,*",
       "reading": "ハシ",
       "span": {
@@ -77,6 +78,7 @@ expression: "analyze(\"橋を渡る\")"
     },
     {
       "class": "particle",
+      "lang": "ja",
       "pos": "助詞,格助詞,一般,*",
       "reading": "ヲ",
       "span": {
@@ -91,6 +93,7 @@ expression: "analyze(\"橋を渡る\")"
     },
     {
       "class": "content",
+      "lang": "ja",
       "pos": "動詞,自立,*,*",
       "reading": "ワタル",
       "span": {

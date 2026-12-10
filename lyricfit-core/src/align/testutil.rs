@@ -1,7 +1,7 @@
 //! 単体テスト用に `Phrase` と `LyricLine` を手で組み立てる補助。
 
 use crate::lang::{
-    AccentPhrase, IndexRange, Language, LyricLine, SungUnit, UnitKind, Word, WordClass,
+    AccentPhrase, IndexRange, Language, LyricLine, Stress, SungUnit, UnitKind, Word, WordClass,
 };
 use crate::melody::{BeatStrength, Capacity, Note, Phrase};
 
@@ -55,6 +55,8 @@ pub(crate) fn line_of(words: &[WordSpec], accents: &[(u32, u32, u8)]) -> LyricLi
                 kind: *kind,
                 word: wi as u32,
                 voiced: true,
+                stress: None,
+                phonemes: Vec::new(),
             });
         }
         out_words.push(Word {
@@ -67,6 +69,8 @@ pub(crate) fn line_of(words: &[WordSpec], accents: &[(u32, u32, u8)]) -> LyricLi
                 start,
                 end: units.len() as u32,
             },
+            lang: Language::Ja,
+            alt_unit_counts: Vec::new(),
         });
     }
     LyricLine {
@@ -89,4 +93,55 @@ pub(crate) fn line_of(words: &[WordSpec], accents: &[(u32, u32, u8)]) -> LyricLi
 pub(crate) fn plain_line(texts: &[&str]) -> LyricLine {
     let us: Vec<(&str, UnitKind)> = texts.iter().map(|t| (*t, UnitKind::Normal)).collect();
     line_of(&[("語", WordClass::Content, &us[..])], &[])
+}
+
+/// 英語の語の指定。表層、音節ごとの断片と強勢、別の発音の音節数。
+pub(crate) type EnglishWordSpec<'a> = (&'a str, &'a [(&'a str, Stress)], &'a [u32]);
+
+/// 英語の語から `LyricLine` を作る。
+pub(crate) fn english_line(words: &[EnglishWordSpec]) -> LyricLine {
+    let mut out_words = Vec::new();
+    let mut units = Vec::new();
+    for (wi, (surface, syllables, alts)) in words.iter().enumerate() {
+        let start = units.len() as u32;
+        for (text, stress) in syllables.iter() {
+            units.push(SungUnit {
+                text: (*text).to_string(),
+                kind: UnitKind::Syllable,
+                word: wi as u32,
+                voiced: true,
+                stress: Some(*stress),
+                phonemes: Vec::new(),
+            });
+        }
+        out_words.push(Word {
+            surface: (*surface).to_string(),
+            span: None,
+            reading: syllables
+                .iter()
+                .map(|(t, _)| *t)
+                .collect::<Vec<_>>()
+                .join("-"),
+            class: WordClass::Content,
+            pos: String::new(),
+            units: IndexRange {
+                start,
+                end: units.len() as u32,
+            },
+            lang: Language::En,
+            alt_unit_counts: alts.to_vec(),
+        });
+    }
+    LyricLine {
+        language: Language::En,
+        text: words
+            .iter()
+            .map(|(s, _, _)| *s)
+            .collect::<Vec<_>>()
+            .join(" "),
+        words: out_words,
+        units,
+        accent_phrases: Vec::new(),
+        warnings: Vec::new(),
+    }
 }

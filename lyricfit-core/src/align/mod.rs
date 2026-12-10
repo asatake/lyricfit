@@ -16,7 +16,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::lang::{LangError, LanguageAnalyzer, LyricLine};
+use crate::lang::{LangError, Language, LineAnalyzer, LyricLine};
 use crate::melody::{Melody, Phrase};
 
 pub use options::{AlignOptions, CostWeights};
@@ -43,6 +43,9 @@ pub struct LineInput {
     /// 乗せるフレーズの `Phrase::id`
     pub phrase: u32,
     pub text: String,
+    /// 行の言語。文字種で決まらない文字（空白や記号）はこれに従う。省略時は日本語
+    #[serde(default)]
+    pub language: Language,
 }
 
 /// コストの項目ごとの値。
@@ -57,6 +60,7 @@ pub struct CostBreakdown {
     pub dropped_mora: f64,
     pub particle_on_strong: f64,
     pub special_on_strong: f64,
+    pub unstressed_on_strong: f64,
     pub closed_on_long: f64,
     pub accent_mismatch: f64,
 }
@@ -72,6 +76,7 @@ impl CostBreakdown {
         self.dropped_mora += other.dropped_mora;
         self.particle_on_strong += other.particle_on_strong;
         self.special_on_strong += other.special_on_strong;
+        self.unstressed_on_strong += other.unstressed_on_strong;
         self.closed_on_long += other.closed_on_long;
         self.accent_mismatch += other.accent_mismatch;
     }
@@ -86,6 +91,7 @@ impl CostBreakdown {
             + self.dropped_mora
             + self.particle_on_strong
             + self.special_on_strong
+            + self.unstressed_on_strong
             + self.closed_on_long
             + self.accent_mismatch
     }
@@ -147,7 +153,7 @@ pub struct CheckResult {
 pub fn check_lyrics(
     melody: &Melody,
     lines: &[LineInput],
-    analyzer: &dyn LanguageAnalyzer,
+    analyzer: &dyn LineAnalyzer,
     opts: &AlignOptions,
 ) -> Result<CheckResult, AlignError> {
     opts.validate()?;
@@ -173,7 +179,7 @@ pub fn check_lyrics(
         cost_breakdown: CostBreakdown::default(),
     };
     for (input, phrase) in targets {
-        let analysis = analyzer.analyze(&input.text)?;
+        let analysis = analyzer.analyze_line(&input.text, input.language)?;
         let path = dp::align(phrase, &analysis, opts);
         result
             .violations
@@ -262,20 +268,18 @@ fn surface_of(line: &LyricLine, units: &[u32]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::align::testutil::{line_of, note, phrase_of, plain_line};
+    use crate::align::testutil::{english_line, line_of, note, phrase_of, plain_line};
+    use crate::lang::Stress::{Primary, Unstressed};
     use crate::lang::UnitKind::Normal;
     use crate::lang::WordClass::Content;
     use crate::lang::{Language, LyricLine};
     use crate::melody::BeatStrength::{Medium, Strong, Weak};
 
-    /// 解析済みの行をそのまま返す、テスト用の `LanguageAnalyzer`。
+    /// 解析済みの行をそのまま返す、テスト用の `LineAnalyzer`。
     struct Fixed(LyricLine);
 
-    impl LanguageAnalyzer for Fixed {
-        fn language(&self) -> Language {
-            Language::Ja
-        }
-        fn analyze(&self, _text: &str) -> Result<LyricLine, LangError> {
+    impl LineAnalyzer for Fixed {
+        fn analyze_line(&self, _text: &str, _language: Language) -> Result<LyricLine, LangError> {
             Ok(self.0.clone())
         }
     }
@@ -298,6 +302,7 @@ mod tests {
         vec![LineInput {
             phrase: 0,
             text: "x".to_string(),
+            language: Language::Ja,
         }]
     }
 
@@ -416,6 +421,113 @@ mod tests {
         assert!(medium.total_cost > 0.0);
     }
 
+    fn happy_line() -> LyricLine {
+        english_line(&[(
+            "happy",
+            &[("hap", Primary), ("py", Unstressed)][..],
+            &[][..],
+        )])
+    }
+
+    #[test]
+    fn english_stress_mismatch_names_the_stressed_syllable() {
+        let notes = vec![note(0, Weak, 60), note(1, Strong, 60)];
+        let r = check(phrase_of(notes), happy_line(), &AlignOptions::default());
+        assert_eq!(codes(&r), vec![ViolationCode::EnglishStressMismatch]);
+        let v = &r.violations[0];
+        assert_eq!(v.severity, Severity::Warn);
+        assert_eq!(v.mora_idx, Some(1));
+        assert_eq!(
+            v.message_ja,
+            "フレーズ 0: 「happy」の強勢のない音節「py」が強拍（音符 1）に乗っています。強勢のある音節（hap）を強拍に置くか、語を入れ替えてください。"
+        );
+        assert!(r.cost_breakdown.unstressed_on_strong > 0.0);
+    }
+
+    #[test]
+    fn english_stress_on_medium_costs_but_is_not_reported() {
+        let notes = vec![note(0, Weak, 60), note(1, Medium, 60)];
+        let r = check(phrase_of(notes), happy_line(), &AlignOptions::default());
+        assert!(r.violations.is_empty());
+        assert_eq!(r.total_cost, 0.75);
+    }
+
+    #[test]
+    fn syllable_noun_is_used_in_messages_for_english_lines() {
+        let notes = vec![note(0, Weak, 60)];
+        let r = check(phrase_of(notes), happy_line(), &AlignOptions::default());
+        let overflow = r
+            .violations
+            .iter()
+            .find(|v| v.code == ViolationCode::MoraOverflow)
+            .expect("溢れが報告されること");
+        assert!(overflow.message_ja.contains("音節が 1 個乗りません"));
+        assert!(!overflow.message_ja.contains("モーラ"));
+
+        let notes: Vec<_> = (0..4).map(|i| note(i, Weak, 60)).collect();
+        let r = check(phrase_of(notes), happy_line(), &AlignOptions::default());
+        let under = r
+            .violations
+            .iter()
+            .find(|v| v.code == ViolationCode::MoraUnderflow)
+            .expect("不足が報告されること");
+        assert!(under.message_ja.contains("音節が足りません"));
+        assert!(under.message_ja.contains("音節をあと"));
+    }
+
+    #[test]
+    fn mixed_lines_use_the_combined_noun() {
+        let mut line = plain_line(&["ア", "イ"]);
+        let en = happy_line();
+        line.units.extend(en.units.into_iter().map(|mut u| {
+            u.word = 1;
+            u
+        }));
+        let r = check(
+            phrase_of(vec![note(0, Weak, 60)]),
+            line,
+            &AlignOptions::default(),
+        );
+        let overflow = r
+            .violations
+            .iter()
+            .find(|v| v.code == ViolationCode::MoraOverflow)
+            .expect("溢れが報告されること");
+        assert!(overflow.message_ja.contains("モーラ（音節）"));
+    }
+
+    #[test]
+    fn variant_hints_follow_the_direction_of_the_miss() {
+        let every = english_line(&[(
+            "every",
+            &[("e", Primary), ("ve", Unstressed), ("ry", Unstressed)][..],
+            &[2][..],
+        )]);
+        let few = vec![note(0, Weak, 60), note(1, Weak, 60)];
+        let opts = AlignOptions {
+            allow_pack: false,
+            ..AlignOptions::default()
+        };
+        let r = check(phrase_of(few), every.clone(), &opts);
+        let overflow = &r.violations[0];
+        assert_eq!(overflow.code, ViolationCode::MoraOverflow);
+        assert!(
+            overflow
+                .message_ja
+                .ends_with("「every」は 2 音節でも歌えます。")
+        );
+
+        // 音符が多いときは、少ない音節数の案内は出さない
+        let many: Vec<_> = (0..5).map(|i| note(i, Weak, 60)).collect();
+        let r = check(phrase_of(many), every, &opts);
+        let under = r
+            .violations
+            .iter()
+            .find(|v| v.code == ViolationCode::MoraUnderflow)
+            .expect("不足が報告されること");
+        assert!(!under.message_ja.contains("音節でも歌えます"));
+    }
+
     #[test]
     fn closed_mora_on_long_note_is_reported() {
         use crate::lang::UnitKind::Sokuon;
@@ -499,6 +611,7 @@ mod tests {
         let bad = [LineInput {
             phrase: 9,
             text: String::new(),
+            language: Language::Ja,
         }];
         assert!(matches!(
             check_lyrics(&m, &bad, &fixed, &opts),

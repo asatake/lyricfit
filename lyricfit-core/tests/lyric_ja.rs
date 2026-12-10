@@ -20,6 +20,6 @@ fn youon_sokuon_and_choon() {
 }
 
 #[test]
-fn number_and_latin_produce_warnings_and_spans() {
-    insta::assert_json_snapshot!(analyze("3時にABCで"));
+fn number_produces_warning_and_spans() {
+    insta::assert_json_snapshot!(analyze("3時に東京で"));
 }

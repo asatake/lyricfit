@@ -22,7 +22,8 @@ expression: r
             "units": {
               "start": 0,
               "end": 2
-            }
+            },
+            "lang": "ja"
           },
           {
             "surface": "を",
@@ -36,7 +37,8 @@ expression: r
             "units": {
               "start": 2,
               "end": 3
-            }
+            },
+            "lang": "ja"
           },
           {
             "surface": "渡す",
@@ -50,7 +52,8 @@ expression: r
             "units": {
               "start": 3,
               "end": 6
-            }
+            },
+            "lang": "ja"
           }
         ],
         "units": [
@@ -195,6 +198,7 @@ expression: r
         "dropped_mora": 0.0,
         "particle_on_strong": 0.0,
         "special_on_strong": 0.0,
+        "unstressed_on_strong": 0.0,
         "closed_on_long": 0.0,
         "accent_mismatch": 0.0
       }
@@ -212,6 +216,7 @@ expression: r
     "dropped_mora": 0.0,
     "particle_on_strong": 0.0,
     "special_on_strong": 0.0,
+    "unstressed_on_strong": 0.0,
     "closed_on_long": 0.0,
     "accent_mismatch": 0.0
   }

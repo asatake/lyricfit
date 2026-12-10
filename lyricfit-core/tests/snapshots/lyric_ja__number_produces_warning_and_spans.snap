@@ -1,6 +1,6 @@
 ---
 source: lyricfit-core/tests/lyric_ja.rs
-expression: "analyze(\"3時にABCで\")"
+expression: "analyze(\"3時に東京で\")"
 ---
 {
   "accent_phrases": [
@@ -12,7 +12,7 @@ expression: "analyze(\"3時にABCで\")"
       }
     },
     {
-      "accent": 5,
+      "accent": 0,
       "words": {
         "end": 5,
         "start": 3
@@ -20,7 +20,7 @@ expression: "analyze(\"3時にABCで\")"
     }
   ],
   "language": "ja",
-  "text": "3時にABCで",
+  "text": "3時に東京で",
   "units": [
     {
       "kind": "normal",
@@ -48,19 +48,7 @@ expression: "analyze(\"3時にABCで\")"
     },
     {
       "kind": "normal",
-      "text": "エ",
-      "voiced": true,
-      "word": 3
-    },
-    {
-      "kind": "normal",
-      "text": "イ",
-      "voiced": true,
-      "word": 3
-    },
-    {
-      "kind": "normal",
-      "text": "ビ",
+      "text": "ト",
       "voiced": true,
       "word": 3
     },
@@ -71,8 +59,8 @@ expression: "analyze(\"3時にABCで\")"
       "word": 3
     },
     {
-      "kind": "normal",
-      "text": "シ",
+      "kind": "youon",
+      "text": "キョ",
       "voiced": true,
       "word": 3
     },
@@ -97,19 +85,12 @@ expression: "analyze(\"3時にABCで\")"
         "end": 1,
         "start": 0
       }
-    },
-    {
-      "code": "LATIN_READ_AS_KANA",
-      "message": "「ABC」は英字を片仮名読みしています。英語の処理には対応していないため、読みを確かめてください。",
-      "span": {
-        "end": 6,
-        "start": 3
-      }
     }
   ],
   "words": [
     {
       "class": "content",
+      "lang": "ja",
       "pos": "名詞,数,*,*",
       "reading": "サン",
       "span": null,
@@ -121,6 +102,7 @@ expression: "analyze(\"3時にABCで\")"
     },
     {
       "class": "content",
+      "lang": "ja",
       "pos": "名詞,接尾,助数詞,*",
       "reading": "ジ",
       "span": {
@@ -135,6 +117,7 @@ expression: "analyze(\"3時にABCで\")"
     },
     {
       "class": "particle",
+      "lang": "ja",
       "pos": "助詞,格助詞,一般,*",
       "reading": "ニ",
       "span": {
@@ -149,30 +132,32 @@ expression: "analyze(\"3時にABCで\")"
     },
     {
       "class": "content",
-      "pos": "名詞,固有名詞,組織,*",
-      "reading": "エイビーシー",
+      "lang": "ja",
+      "pos": "名詞,固有名詞,地域,一般",
+      "reading": "トウキョウ",
       "span": {
-        "end": 6,
+        "end": 5,
         "start": 3
       },
-      "surface": "ABC",
+      "surface": "東京",
       "units": {
-        "end": 10,
+        "end": 8,
         "start": 4
       }
     },
     {
       "class": "particle",
+      "lang": "ja",
       "pos": "助詞,格助詞,一般,*",
       "reading": "デ",
       "span": {
-        "end": 7,
-        "start": 6
+        "end": 6,
+        "start": 5
       },
       "surface": "で",
       "units": {
-        "end": 11,
-        "start": 10
+        "end": 9,
+        "start": 8
       }
     }
   ]

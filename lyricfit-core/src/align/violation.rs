@@ -3,7 +3,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::lang::{LangWarningCode, LyricLine};
+use crate::lang::{LangWarningCode, LyricLine, Stress, UnitKind};
 use crate::melody::Phrase;
 
 use super::dp::{Kind, Path, Step};
@@ -24,19 +24,21 @@ pub enum Severity {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum ViolationCode {
-    /// 音符が足りず、モーラが乗らない
+    /// 音符が足りず、モーラ（英語では音節）が乗らない
     MoraOverflow,
-    /// モーラが足りず、音符が余る・無理に伸ばす
+    /// モーラ（英語では音節）が足りず、音符が余る・無理に伸ばす
     MoraUnderflow,
     ParticleOnStrongBeat,
     SpecialMoraOnStrongBeat,
     ClosedSyllableOnLongNote,
     AccentContourMismatch,
+    /// 多音節語の強勢のない音節が強拍に乗る
+    EnglishStressMismatch,
     PackUsed,
     SplitUsed,
     UnknownWord,
     NumberReading,
-    LatinReadAsKana,
+    EstimatedSyllables,
 }
 
 /// LLM が直しやすい形の違反。
@@ -88,6 +90,38 @@ impl Builder<'_> {
         }
     }
 
+    /// メッセージで歌う単位を指す語。英語だけの行は「音節」、日英混在は「モーラ（音節）」。
+    fn unit_noun(&self) -> &'static str {
+        let syllables = self
+            .line
+            .units
+            .iter()
+            .filter(|u| u.kind == UnitKind::Syllable)
+            .count();
+        if syllables == 0 {
+            "モーラ"
+        } else if syllables == self.line.units.len() {
+            "音節"
+        } else {
+            "モーラ（音節）"
+        }
+    }
+
+    /// 辞書に別の発音があり、音節数が `pick` を満たす語の案内。語順、音節数の昇順に並べる。
+    fn variant_hints(&self, pick: impl Fn(u32, u32) -> bool) -> String {
+        let mut out = String::new();
+        for word in &self.line.words {
+            let own = word.units.end.saturating_sub(word.units.start);
+            for &count in word.alt_unit_counts.iter().filter(|&&c| pick(c, own)) {
+                out.push_str(&format!(
+                    "「{}」は {count} 音節でも歌えます。",
+                    word.surface
+                ));
+            }
+        }
+        out
+    }
+
     fn unit_text(&self, j: usize) -> &str {
         self.line.units.get(j).map_or("", |u| u.text.as_str())
     }
@@ -114,8 +148,8 @@ impl Builder<'_> {
                     LangWarningCode::NumberReading => {
                         (ViolationCode::NumberReading, Severity::Info)
                     }
-                    LangWarningCode::LatinReadAsKana => {
-                        (ViolationCode::LatinReadAsKana, Severity::Info)
+                    LangWarningCode::EstimatedSyllables => {
+                        (ViolationCode::EstimatedSyllables, Severity::Warn)
                     }
                 };
                 self.violation(code, severity, None, None, w.message.clone())
@@ -147,6 +181,31 @@ impl Builder<'_> {
                 mora,
                 format!(
                     "助詞「{surface}」が強拍（音符 {n}）に乗っています。語順を入れ替えるか、助詞を弱拍に回してください。"
+                ),
+            ));
+        }
+        if ev.unstressed_on_strong {
+            let primary = self
+                .line
+                .units
+                .iter()
+                .filter(|u| {
+                    self.line.units.get(j).is_some_and(|cur| cur.word == u.word)
+                        && u.stress == Some(Stress::Primary)
+                })
+                .map(|u| u.text.as_str())
+                .next();
+            let advice = match primary {
+                Some(p) => format!("強勢のある音節（{p}）を強拍に置くか、語を入れ替えてください。"),
+                None => "語を入れ替えてください。".to_string(),
+            };
+            out.push(self.violation(
+                ViolationCode::EnglishStressMismatch,
+                Severity::Warn,
+                note_idx,
+                mora,
+                format!(
+                    "「{surface}」の強勢のない音節「{text}」が強拍（音符 {n}）に乗っています。{advice}"
                 ),
             ));
         }
@@ -209,8 +268,9 @@ impl Builder<'_> {
                 note_idx,
                 mora,
                 format!(
-                    "音符 {n} に「{text}」「{}」の 2 モーラを詰め込んでいます。リズムが細かくなります。",
-                    self.unit_text(j + 1)
+                    "音符 {n} に「{text}」「{}」の 2 {}を詰め込んでいます。リズムが細かくなります。",
+                    self.unit_text(j + 1),
+                    self.unit_noun()
                 ),
             )),
             Kind::Split => out.push(self.violation(
@@ -238,14 +298,16 @@ impl Builder<'_> {
         let first = *dropped.first()?;
         let texts: Vec<&str> = dropped.iter().map(|&j| self.unit_text(j)).collect();
         let count = dropped.len();
+        let noun = self.unit_noun();
         Some(self.violation(
             ViolationCode::MoraOverflow,
             Severity::Error,
             None,
             Some(first as u32),
             format!(
-                "音符が足りず、モーラが {count} 個乗りません（乗らないモーラ: {}）。歌詞を {count} モーラ削るか、allow_pack や allow_split を有効にしてください。",
-                texts.join("・")
+                "音符が足りず、{noun}が {count} 個乗りません（乗らない{noun}: {}）。歌詞を {count} {noun}削るか、allow_pack や allow_split を有効にしてください。{}",
+                texts.join("・"),
+                self.variant_hints(|alt, own| alt < own),
             ),
         ))
     }
@@ -282,8 +344,9 @@ impl Builder<'_> {
                 .join(", ")
         };
         let total = rests.len() + forced.len();
+        let noun = self.unit_noun();
         let mut msg = format!(
-            "モーラが足りません。使われない音符が {} 個、無理に伸ばす音符が {} 個あります",
+            "{noun}が足りません。使われない音符が {} 個、無理に伸ばす音符が {} 個あります",
             rests.len(),
             forced.len()
         );
@@ -293,7 +356,8 @@ impl Builder<'_> {
         if !forced.is_empty() {
             msg.push_str(&format!("（無理に伸ばす音符: {}）", list(&forced)));
         }
-        msg.push_str(&format!("。モーラをあと {total} 個足してください。"));
+        msg.push_str(&format!("。{noun}をあと {total} 個足してください。"));
+        msg.push_str(&self.variant_hints(|alt, own| alt > own));
         Some(self.violation(
             ViolationCode::MoraUnderflow,
             severity,

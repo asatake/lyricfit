@@ -100,6 +100,7 @@ expression: "analyze(\"今日は学校へ行った\")"
   "words": [
     {
       "class": "content",
+      "lang": "ja",
       "pos": "名詞,副詞可能,*,*",
       "reading": "キョウ",
       "span": {
@@ -114,6 +115,7 @@ expression: "analyze(\"今日は学校へ行った\")"
     },
     {
       "class": "particle",
+      "lang": "ja",
       "pos": "助詞,係助詞,*,*",
       "reading": "ハ",
       "span": {
@@ -128,6 +130,7 @@ expression: "analyze(\"今日は学校へ行った\")"
     },
     {
       "class": "content",
+      "lang": "ja",
       "pos": "名詞,一般,*,*",
       "reading": "ガッコウ",
       "span": {
@@ -142,6 +145,7 @@ expression: "analyze(\"今日は学校へ行った\")"
     },
     {
       "class": "particle",
+      "lang": "ja",
       "pos": "助詞,格助詞,一般,*",
       "reading": "ヘ",
       "span": {
@@ -156,6 +160,7 @@ expression: "analyze(\"今日は学校へ行った\")"
     },
     {
       "class": "content",
+      "lang": "ja",
       "pos": "動詞,自立,*,*",
       "reading": "イッ",
       "span": {
@@ -170,6 +175,7 @@ expression: "analyze(\"今日は学校へ行った\")"
     },
     {
       "class": "aux_verb",
+      "lang": "ja",
       "pos": "助動詞,*,*,*",
       "reading": "タ",
       "span": {
