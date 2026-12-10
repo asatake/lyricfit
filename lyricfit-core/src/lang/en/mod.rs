@@ -375,11 +375,6 @@ mod tests {
                 if k != 0 {
                     continue;
                 }
-                let is_spelled_word = word.chars().all(|c| c.is_ascii_lowercase() || c == '\'')
-                    && word.chars().any(|c| c.is_ascii_lowercase());
-                if !is_spelled_word {
-                    continue;
-                }
                 let surface: Vec<char> = word.chars().collect();
                 let pieces = syllable::split(&surface, syllables.len());
                 assert_eq!(pieces.len(), syllables.len(), "{word}");

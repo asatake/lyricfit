@@ -1,0 +1,321 @@
+---
+source: lyricfit-core/tests/align_en.rs
+expression: r
+---
+{
+  "lines": [
+    {
+      "phrase": 0,
+      "analysis": {
+        "language": "en",
+        "text": "A twinkle twinkle little star",
+        "words": [
+          {
+            "surface": "A",
+            "span": {
+              "start": 0,
+              "end": 1
+            },
+            "reading": "A",
+            "class": "content",
+            "pos": "英単語",
+            "units": {
+              "start": 0,
+              "end": 1
+            },
+            "lang": "en"
+          },
+          {
+            "surface": "twinkle",
+            "span": {
+              "start": 2,
+              "end": 9
+            },
+            "reading": "twin-kle",
+            "class": "content",
+            "pos": "英単語",
+            "units": {
+              "start": 1,
+              "end": 3
+            },
+            "lang": "en"
+          },
+          {
+            "surface": "twinkle",
+            "span": {
+              "start": 10,
+              "end": 17
+            },
+            "reading": "twin-kle",
+            "class": "content",
+            "pos": "英単語",
+            "units": {
+              "start": 3,
+              "end": 5
+            },
+            "lang": "en"
+          },
+          {
+            "surface": "little",
+            "span": {
+              "start": 18,
+              "end": 24
+            },
+            "reading": "lit-tle",
+            "class": "content",
+            "pos": "英単語",
+            "units": {
+              "start": 5,
+              "end": 7
+            },
+            "lang": "en"
+          },
+          {
+            "surface": "star",
+            "span": {
+              "start": 25,
+              "end": 29
+            },
+            "reading": "star",
+            "class": "content",
+            "pos": "英単語",
+            "units": {
+              "start": 7,
+              "end": 8
+            },
+            "lang": "en"
+          }
+        ],
+        "units": [
+          {
+            "text": "A",
+            "kind": "syllable",
+            "word": 0,
+            "voiced": true,
+            "stress": "unstressed",
+            "phonemes": [
+              "AH0"
+            ]
+          },
+          {
+            "text": "twin",
+            "kind": "syllable",
+            "word": 1,
+            "voiced": true,
+            "stress": "primary",
+            "phonemes": [
+              "T",
+              "W",
+              "IH1",
+              "NG"
+            ]
+          },
+          {
+            "text": "kle",
+            "kind": "syllable",
+            "word": 1,
+            "voiced": true,
+            "stress": "unstressed",
+            "phonemes": [
+              "K",
+              "AH0",
+              "L"
+            ]
+          },
+          {
+            "text": "twin",
+            "kind": "syllable",
+            "word": 2,
+            "voiced": true,
+            "stress": "primary",
+            "phonemes": [
+              "T",
+              "W",
+              "IH1",
+              "NG"
+            ]
+          },
+          {
+            "text": "kle",
+            "kind": "syllable",
+            "word": 2,
+            "voiced": true,
+            "stress": "unstressed",
+            "phonemes": [
+              "K",
+              "AH0",
+              "L"
+            ]
+          },
+          {
+            "text": "lit",
+            "kind": "syllable",
+            "word": 3,
+            "voiced": true,
+            "stress": "primary",
+            "phonemes": [
+              "L",
+              "IH1"
+            ]
+          },
+          {
+            "text": "tle",
+            "kind": "syllable",
+            "word": 3,
+            "voiced": true,
+            "stress": "unstressed",
+            "phonemes": [
+              "T",
+              "AH0",
+              "L"
+            ]
+          },
+          {
+            "text": "star",
+            "kind": "syllable",
+            "word": 4,
+            "voiced": true,
+            "stress": "primary",
+            "phonemes": [
+              "S",
+              "T",
+              "AA1",
+              "R"
+            ]
+          }
+        ],
+        "accent_phrases": [],
+        "warnings": []
+      },
+      "segments": [
+        {
+          "note_idx": 0,
+          "tick": 0,
+          "dur": 480,
+          "pitch": 60,
+          "kind": "normal",
+          "units": [
+            1
+          ],
+          "reading": "twin",
+          "surface": "twinkle"
+        },
+        {
+          "note_idx": 1,
+          "tick": 480,
+          "dur": 480,
+          "pitch": 60,
+          "kind": "normal",
+          "units": [
+            2
+          ],
+          "reading": "kle",
+          "surface": ""
+        },
+        {
+          "note_idx": 2,
+          "tick": 960,
+          "dur": 480,
+          "pitch": 67,
+          "kind": "normal",
+          "units": [
+            3
+          ],
+          "reading": "twin",
+          "surface": "twinkle"
+        },
+        {
+          "note_idx": 3,
+          "tick": 1440,
+          "dur": 480,
+          "pitch": 67,
+          "kind": "normal",
+          "units": [
+            4
+          ],
+          "reading": "kle",
+          "surface": ""
+        },
+        {
+          "note_idx": 4,
+          "tick": 1920,
+          "dur": 480,
+          "pitch": 69,
+          "kind": "normal",
+          "units": [
+            5
+          ],
+          "reading": "lit",
+          "surface": "little"
+        },
+        {
+          "note_idx": 5,
+          "tick": 2400,
+          "dur": 480,
+          "pitch": 69,
+          "kind": "normal",
+          "units": [
+            6
+          ],
+          "reading": "tle",
+          "surface": ""
+        },
+        {
+          "note_idx": 6,
+          "tick": 2880,
+          "dur": 960,
+          "pitch": 67,
+          "kind": "normal",
+          "units": [
+            7
+          ],
+          "reading": "star",
+          "surface": "star"
+        }
+      ],
+      "dropped_units": [
+        0
+      ],
+      "cost": 8.0,
+      "cost_breakdown": {
+        "pack_special": 0.0,
+        "pack": 0.0,
+        "split": 0.0,
+        "melisma": 0.0,
+        "melisma_forced": 0.0,
+        "unused_note": 0.0,
+        "dropped_mora": 8.0,
+        "particle_on_strong": 0.0,
+        "special_on_strong": 0.0,
+        "unstressed_on_strong": 0.0,
+        "closed_on_long": 0.0,
+        "accent_mismatch": 0.0
+      }
+    }
+  ],
+  "violations": [
+    {
+      "code": "MORA_OVERFLOW",
+      "severity": "error",
+      "phrase": 0,
+      "note_idx": null,
+      "mora_idx": 0,
+      "message_ja": "フレーズ 0: 音符が足りず、音節が 1 個乗りません（乗らない音節: A）。歌詞を 1 音節削るか、allow_pack や allow_split を有効にしてください。"
+    }
+  ],
+  "total_cost": 8.0,
+  "cost_breakdown": {
+    "pack_special": 0.0,
+    "pack": 0.0,
+    "split": 0.0,
+    "melisma": 0.0,
+    "melisma_forced": 0.0,
+    "unused_note": 0.0,
+    "dropped_mora": 8.0,
+    "particle_on_strong": 0.0,
+    "special_on_strong": 0.0,
+    "unstressed_on_strong": 0.0,
+    "closed_on_long": 0.0,
+    "accent_mismatch": 0.0
+  }
+}

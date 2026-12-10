@@ -529,6 +529,25 @@ mod tests {
     }
 
     #[test]
+    fn underflow_suggests_a_longer_alternative_reading() {
+        let word = english_line(&[("fire", &[("fi", Primary), ("re", Unstressed)][..], &[3][..])]);
+        let notes: Vec<_> = (0..4).map(|i| note(i, Weak, 60)).collect();
+        let r = check(phrase_of(notes), word, &AlignOptions::default());
+        let under = r
+            .violations
+            .iter()
+            .find(|v| v.code == ViolationCode::MoraUnderflow)
+            .expect("不足が報告されること");
+        assert!(
+            under
+                .message_ja
+                .ends_with("「fire」は 3 音節でも歌えます。"),
+            "{}",
+            under.message_ja
+        );
+    }
+
+    #[test]
     fn closed_mora_on_long_note_is_reported() {
         use crate::lang::UnitKind::Sokuon;
         let line = line_of(&[("ッ", Content, &[("ッ", Sokuon)][..])], &[]);
