@@ -3,7 +3,7 @@
 //! エラーは利用者が読んで直せる日本語の文字列で返す。
 
 use std::fs;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use lyricfit_core::align::{self, AlignOptions, CheckResult, LineInput};
@@ -78,8 +78,22 @@ pub fn export(
     })
 }
 
+/// ボーカル 1 曲の SMF は数百 KB に収まる。誤って大きなファイルを指したときに全体を読み込まないための上限
+const MAX_MIDI_BYTES: u64 = 16 * 1024 * 1024;
+
 fn analyze_file(path: &str, options: &AnalyzeOptions) -> Result<Melody, String> {
-    let data = fs::read(path).map_err(|e| format!("MIDI ファイル「{path}」を読めません: {e}"))?;
+    let file =
+        fs::File::open(path).map_err(|e| format!("MIDI ファイル「{path}」を読めません: {e}"))?;
+    let mut data = Vec::new();
+    file.take(MAX_MIDI_BYTES + 1)
+        .read_to_end(&mut data)
+        .map_err(|e| format!("MIDI ファイル「{path}」を読めません: {e}"))?;
+    if data.len() as u64 > MAX_MIDI_BYTES {
+        return Err(format!(
+            "MIDI ファイル「{path}」が大きすぎます（上限 {} MiB）。ボーカルのトラックだけを書き出してください",
+            MAX_MIDI_BYTES / 1024 / 1024
+        ));
+    }
     melody::analyze_smf(&data, options)
         .map_err(|e| format!("MIDI ファイル「{path}」を解析できません: {e}"))
 }
