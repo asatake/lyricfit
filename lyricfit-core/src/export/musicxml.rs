@@ -315,11 +315,14 @@ fn resolve_lyrics(score: &AlignedScore, opts: &MusicXmlOptions) -> Resolved {
     let mut last_surface = "";
     let mut romaji = RomajiState::default();
     let mut prev_phrase = None;
+    // 伸ばしの `lang` は行の言語なので、日英混在の行では伸ばす元の語の言語と食い違う
+    let mut sung_lang: Option<Language> = None;
 
     for n in &score.notes {
         if prev_phrase != Some(n.phrase) {
             romaji = RomajiState::default();
             prev_phrase = Some(n.phrase);
+            sung_lang = None;
         }
         let Some(l) = &n.lyric else {
             roles.push(Role::Silent);
@@ -331,7 +334,7 @@ fn resolve_lyrics(score: &AlignedScore, opts: &MusicXmlOptions) -> Resolved {
         }
         let (role, rest) = match l.kind {
             SegmentKind::Rest => (Role::Silent, opts.unsung_notes == UnsungNotes::Rest),
-            SegmentKind::Hold => (Role::Hold(l.lang), false),
+            SegmentKind::Hold => (Role::Hold(sung_lang.unwrap_or(l.lang)), false),
             SegmentKind::Normal | SegmentKind::SplitContinuation if l.reading.is_empty() => {
                 fragments += 1;
                 if !last_surface.is_empty() && !words.iter().any(|w| w == last_surface) {
@@ -344,6 +347,7 @@ fn resolve_lyrics(score: &AlignedScore, opts: &MusicXmlOptions) -> Resolved {
                 (Role::Hold(l.lang), false)
             }
             SegmentKind::Normal | SegmentKind::SplitContinuation => {
+                sung_lang = Some(l.lang);
                 let text = match (l.lang, opts.japanese) {
                     (Language::Ja, JapaneseScript::Hiragana) => to_hiragana(&l.reading),
                     (Language::Ja, JapaneseScript::Romaji) => to_romaji(&l.reading, &mut romaji),
@@ -1319,14 +1323,53 @@ mod tests {
 
     #[test]
     fn long_vowel_hold_in_english_is_a_hyphen() {
+        let mut a = normal("a");
+        a.lang = Language::En;
+        let mut h = hold();
+        h.lang = Language::En;
+        let s = score_of(vec![note(0, 480, 60, Some(a)), note(480, 480, 60, Some(h))]);
+        let out = xml(&s, &json!({"hold": "long_vowel"}));
+        assert_eq!(lyric_texts(&parse(&out))[1], some("-"));
+    }
+
+    /// 伸ばしの音符の、歌詞の表記と `xml:lang`。
+    fn hold_text_and_lang(s: &AlignedScore, idx: usize) -> (String, String) {
+        let out = xml(s, &json!({"hold": "long_vowel"}));
+        let doc = parse(&out);
+        let text = doc
+            .descendants()
+            .filter(|n| n.has_tag_name("note"))
+            .nth(idx)
+            .and_then(|n| n.descendants().find(|c| c.has_tag_name("text")))
+            .expect("伸ばしの歌詞があること");
+        let lang = text
+            .attribute(("http://www.w3.org/XML/1998/namespace", "lang"))
+            .unwrap_or_default();
+        (
+            text.text().unwrap_or_default().to_string(),
+            lang.to_string(),
+        )
+    }
+
+    #[test]
+    fn hold_follows_the_language_of_the_sung_word_in_mixed_lines() {
+        // 日本語の行の英語の語を伸ばす。伸ばしの lang は行の言語（ja）
+        let mut heart = normal("Heart");
+        heart.lang = Language::En;
+        let s = score_of(vec![
+            note(0, 480, 60, Some(heart)),
+            note(480, 480, 60, Some(hold())),
+        ]);
+        assert_eq!(hold_text_and_lang(&s, 1), ("-".into(), "en".into()));
+
+        // 英語の行の日本語の語を伸ばす
         let mut h = hold();
         h.lang = Language::En;
         let s = score_of(vec![
-            note(0, 480, 60, Some(normal("a"))),
+            note(0, 480, 60, Some(normal("ア"))),
             note(480, 480, 60, Some(h)),
         ]);
-        let out = xml(&s, &json!({"hold": "long_vowel"}));
-        assert_eq!(lyric_texts(&parse(&out))[1], some("-"));
+        assert_eq!(hold_text_and_lang(&s, 1), ("ー".into(), "ja".into()));
     }
 
     #[test]
