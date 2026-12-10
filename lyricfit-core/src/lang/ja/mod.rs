@@ -159,15 +159,9 @@ impl<'a> LineBuilder<'a> {
     /// 数字は読みに変換されて表層が変わる（`3時` → `三` + `時`）。変換後の語は当たらないが、
     /// 続く語は数字を読み飛ばして当てる。数字以外を読み飛ばすと別の箇所に誤って当たるため、行わない。
     fn locate(&mut self, surface: &[char]) -> Option<CharSpan> {
-        let start = if self.normalized.matches_at(self.cursor, surface) {
-            self.cursor
-        } else {
-            let found = self.normalized.find_from(self.cursor, surface)?;
-            if !self.normalized.is_number_gap(self.cursor, found) {
-                return None;
-            }
-            found
-        };
+        let start = self
+            .normalized
+            .find_after_number_gap(self.cursor, surface)?;
         let end = start + surface.len();
         self.cursor = end;
         self.normalized.span(start, end)

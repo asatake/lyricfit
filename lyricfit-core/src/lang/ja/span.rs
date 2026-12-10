@@ -53,19 +53,22 @@ impl NormalizedText {
                 .is_some_and(|window| window == surface)
     }
 
-    /// `from` 以降で最初に `surface` が現れる位置。
-    pub fn find_from(&self, from: usize, surface: &[char]) -> Option<usize> {
-        if surface.is_empty() {
-            return None;
+    /// `from` から数字と桁区切りだけを読み飛ばして、`surface` が始まる位置を探す。
+    ///
+    /// 数字が読みに変わった語（`3時` の `三`）の後ろの語を当てるためのもの。
+    /// 数字と桁区切り以外の文字に来たら、そこで探すのをやめる。
+    pub fn find_after_number_gap(&self, from: usize, surface: &[char]) -> Option<usize> {
+        let mut pos = from;
+        loop {
+            if self.matches_at(pos, surface) {
+                return Some(pos);
+            }
+            let c = *self.chars.get(pos)?;
+            if !(is_digit(c) || is_separator(c)) {
+                return None;
+            }
+            pos += 1;
         }
-        (from..self.chars.len()).find(|&pos| self.matches_at(pos, surface))
-    }
-
-    /// `[from, to)` が数字と桁区切りだけか。数字が読みに変わった語の直前に読み飛ばす範囲の判定に使う。
-    pub fn is_number_gap(&self, from: usize, to: usize) -> bool {
-        self.chars
-            .get(from..to)
-            .is_some_and(|gap| gap.iter().all(|&c| is_digit(c) || is_separator(c)))
     }
 
     /// 正規化後の `[start, end)` に対応する、元の入力上の範囲。
@@ -154,10 +157,18 @@ mod tests {
     }
 
     #[test]
-    fn find_from_skips_unmatched_chars() {
+    fn find_after_number_gap_skips_digits_and_separators() {
         let text = NormalizedText::new(&chars("３時"));
-        assert_eq!(text.find_from(0, &chars("時")), Some(1));
-        assert_eq!(text.find_from(0, &chars("三")), None);
+        assert_eq!(text.find_after_number_gap(0, &chars("時")), Some(1));
+        assert_eq!(text.find_after_number_gap(0, &chars("三")), None);
+        let text = NormalizedText::new(&chars("1,000円"));
+        assert_eq!(text.find_after_number_gap(0, &chars("円")), Some(5));
+    }
+
+    #[test]
+    fn find_after_number_gap_stops_at_other_chars() {
+        let text = NormalizedText::new(&chars("３の時"));
+        assert_eq!(text.find_after_number_gap(0, &chars("時")), None);
     }
 
     #[test]
