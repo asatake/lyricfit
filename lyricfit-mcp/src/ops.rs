@@ -163,29 +163,45 @@ impl ExportSink for DirSink {
                 path.display()
             )));
         }
-        // 存在確認と書き込みの間に別のファイルが作られても上書きしないよう、create_new で開く。
         // 組み込みの形式は 1 回の書き出しで 1 ファイルだけなので、ファイルごとの判定で足りる。
         // 複数ファイルの形式を足すときは、全ファイルの存在確認を先に済ませる形へ変える
-        let mut open = fs::OpenOptions::new();
-        open.write(true);
         if self.overwrite {
-            open.create(true).truncate(true);
-        } else {
-            open.create_new(true);
-        }
-        let mut file = open.open(&path).map_err(|e| {
-            if e.kind() == std::io::ErrorKind::AlreadyExists {
-                ExportError::Io(format!(
-                    "「{}」は既にあります。上書きするなら overwrite を true に、残すなら file_stem を変えてください",
-                    path.display()
-                ))
-            } else {
-                io_error(&path, &e)
+            // 上の確認の後にリンクへ差し替えられても、その先を書き換えないよう、
+            // 一時ファイルに書いてから rename で置き換える（rename はリンク自体を置き換える）
+            let tmp = self.dir.join(format!(
+                ".{}.{extension}.{}.tmp",
+                self.stem,
+                std::process::id()
+            ));
+            let written = write_new(&tmp, bytes).and_then(|()| fs::rename(&tmp, &path));
+            if let Err(e) = written {
+                let _ = fs::remove_file(&tmp);
+                return Err(io_error(&path, &e));
             }
-        })?;
-        file.write_all(bytes).map_err(|e| io_error(&path, &e))?;
+        } else {
+            // create_new（O_EXCL）は既存のファイルもリンクも開かないため、
+            // 存在確認と書き込みの間に作られたファイルも上書きしない
+            write_new(&path, bytes).map_err(|e| {
+                if e.kind() == std::io::ErrorKind::AlreadyExists {
+                    ExportError::Io(format!(
+                        "「{}」は既にあります。上書きするなら overwrite を true に、残すなら file_stem を変えてください",
+                        path.display()
+                    ))
+                } else {
+                    io_error(&path, &e)
+                }
+            })?;
+        }
         Ok(path.display().to_string())
     }
+}
+
+fn write_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
+    file.write_all(bytes)
 }
 
 fn io_error(path: &Path, e: &std::io::Error) -> ExportError {
