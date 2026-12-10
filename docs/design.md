@@ -130,7 +130,7 @@ AI に曲先（メロディ先行）で歌詞を書かせるのは難しい。LL
 - `surface`（表記）と `reading`（読み）の両方を持つ。形式によって、表記、かな、ローマ字のどれが必要かが違うため。
 - 表層と読みの対応は形態素の単位までしか取れない（5.1）。そのため、語の最初のモーラが乗る音符に語の表層を置き、同じ語の残りの音符の `surface` は空にする。
 - 英語の `reading` は、綴りを音節ごとに区切った断片（`hap`、`py`）。区切りは近似で、断片を連結すると表層に戻る（5.5）。音素（ARPAbet）と強勢は、解析結果の歌う単位（`SungUnit`）の `phonemes` と `stress` が持つ。
-- `syllabic`（`single` / `begin` / `middle` / `end`）で語内の位置を示す。MusicXML などで必要になる。`normal` だけに付け、他は `null`。区切りの最初の単位が語の先頭か、最後の単位が語の末尾かで決める（詰め込みで 2 語にまたがるときは、最初の単位の語の先頭と、最後の単位の語の末尾を見る）。日本語も同じ規則で、語の単位で付ける。
+- `syllabic`（`single` / `begin` / `middle` / `end`）で語内の位置を示す。MusicXML などで必要になる。`normal` と `split_continuation`（後半も 1 つの単位を歌うため）に付け、他は `null`。区切りの最初の単位が語の先頭か、最後の単位が語の末尾かで決める（詰め込みで 2 語にまたがるときは、最初の単位の語の先頭と、最後の単位の語の末尾を見る）。日本語も同じ規則で、語の単位で付ける。
 - `warnings`（`code`、`phrase`、`note_idx`、`message`）: 詰め込み・分割でリズムが変わった箇所（`RHYTHM_CHANGED_BY_PACK`、`RHYTHM_CHANGED_BY_SPLIT`）と、乗らなかったモーラ（`DROPPED_UNITS`、行ごとに 1 件）。Exporter は、これに加えて、形式が表現できない情報を、黙って捨てずに `warnings` で返す（`FORMAT_OMITS_INFO`、1 回の書き出しで 1 件まで、曲全体の警告なので `phrase` と `note_idx` は `null`）。省いた情報が入力に実際にあるときだけ挙げる。
 
 ## 4. MCP ツール
@@ -227,15 +227,38 @@ pub struct ExporterRegistry { /* id -> Box<dyn Exporter> */ }
 - ファイル名と置き場所は `ExportSink` が決め、Exporter は拡張子と中身だけを渡す。core にはテスト用の `MemorySink`、MCP 側にはディレクトリに書く sink を置く。
 - 形式ごとのオプションは、形式ごとの構造体（未知のキーはエラー）で受け、スキーマを `ExporterInfo.options` に載せる。`null` は既定値として扱う。
 - `ExporterRegistry::with_builtin()` が組み込みの形式を登録する。未実装の形式は、一覧に出さない。
-- 実装済みの形式（すべて `stable`）:
+- 実装済みの形式（`musicxml` だけ `experimental`。各ソフトでの確認（`docs/export-checklist.md`）が済むまで）:
 
 | id | 内容 | オプション | capabilities |
 |---|---|---|---|
 | `json` | AlignedScore をそのまま JSON に | `pretty`（既定 true） | per_note_lyrics、hold_notation、syllabic、tempo_map |
 | `csv` | 1 行 1 音符（`phrase,idx,tick,dur,pitch,kind,surface,reading,syllabic,lang`）。歌詞の無い音符は歌詞の列を空に。改行は LF、クォートは RFC 4180。`=` `+` `-` `@` タブ・CR で始まる欄は、表計算ソフトで数式として実行されないよう先頭に `'` を付ける。ppq・テンポ・拍子は出さず、`FORMAT_OMITS_INFO` で知らせる | なし | per_note_lyrics、hold_notation、syllabic |
 | `text` | フレーズごとに `[phrase N \| bar B]`、表層をつないだ行、音符ごとの読み（空白区切り。伸ばしは `ー`、分割の後半は `+`、休みと歌詞なしは `_`）。tick・長さ・音高・syllabic・テンポ・拍子は出さず、`FORMAT_OMITS_INFO` で知らせる | なし | per_note_lyrics、hold_notation |
+| `musicxml` | MusicXML 4.0（partwise、1 パート）。下の「MusicXML」 | `japanese`、`hold`、`unsung_notes` | per_note_lyrics、hold_notation、syllabic、tempo_map |
 
-- 歌声合成ソフト向けの形式は、フェーズ 7 で足す。
+- 歌声合成ソフト向けの形式は、フェーズ 7 で 6.1 の順に足す。
+
+#### MusicXML
+
+仕様は W3C の MusicXML 4.0 リファレンス（https://www.w3.org/2021/06/musicxml40/musicxml-reference/ ）による。各ソフトの取り込み時の扱いは公式文書が無いため、不明な点はオプションで切り替えられるようにした。
+
+- 文書: DOCTYPE は `-//Recordare//DTD MusicXML 4.0 Partwise//EN`、`<score-partwise version="4.0">`、パートは `P1`（`Voice`）の 1 つだけ（CeVIO AI は最初のパートしか読まない）。拡張子は `musicxml`。
+- `<divisions>` は ppq。16383（仕様の推奨上限）を超えるときだけ、全 tick の最大公約数で割る。
+- 小節は拍子の格子だけで区切る（拍子が小節の途中で変わったら、その小節は短い 1 小節。小節の数え方は `MeterMap` と同じ）。`AlignedNote.bar` は吸着で次の小節に寄ることがあるため使わない。小節はすべて休符で埋め、全休の小節は `<rest measure="yes"/>`。
+- 調の情報が無いため、`<key><fifths>0</fifths>` とし、黒鍵はシャープで綴る。MIDI 60 = C4。音部記号は ト音。
+- テンポは `<direction>` の `<metronome>` と `<sound tempo>`。音符の途中で変わるときは `<offset sound="yes">`。
+- `<type>` と `<dot>` は、長さが「音価 + 付点 0〜3 個」で表せるときだけ付ける（3 連符などは `<duration>` だけ）。tick はクオンタイズしない。
+- 小節線をまたぐ音符は小節ごとに分け、`<tie>`（音）と `<tied>`（記譜）の両方を付ける。歌詞は最初の片だけ。小節の中では分けない。
+- 歌詞は `<lyric number="1">` の `<syllabic>` と `<text xml:lang="ja|en">`。詰め込みは読みをつないで 1 音符に置く。
+- オプション:
+  - `japanese`: `hiragana`（既定）／`katakana`／`romaji`。読み（発音のカタカナ）を変換する。ローマ字はヘボン式寄り（し=shi、つ=tsu、ふ=fu、を=o、ん=n）。「っ」は同じ読みの中で次に子音があれば重ね、それ以外は `cl`。「ー」は直前の母音（フレーズの中で音符をまたいで追う）。変換は `export/kana.rs`。
+  - `hold`: `extend`（既定。公式の例に合わせ、伸ばす前の歌詞に `<extend type="start"/>`、途中の伸ばしに `continue`、最後の伸ばしに `stop` だけの `<lyric>`）／`dash`（歌詞 `-`）／`long_vowel`（日本語は `ー`、英語は `-`）。
+  - `unsung_notes`: `rest`（既定。行のあるフレーズで使わない音符を休符に）／`note`（音高を残し歌詞なし）。歌詞の無い音符は Synthesizer V で「la」になる報告があるため。
+- 行の無いフレーズの音符は、歌詞なしで音高を残す。
+- 単独の音符に乗った特殊拍（ー、っ、ん）は `normal` の区切りなので、`hold` の対象外。かなではそのまま出す。
+- 英語の綴りの断片が空の音節（W など、文字数が音節数より少ない語）は、伸ばしとして書き、`FORMAT_OMITS_INFO` に語を挙げる。
+- 出さない情報（表記、フレーズ番号）は `FORMAT_OMITS_INFO` で知らせる。
+- 壊れた入力（音符の重なり・逆順、空、ppq 0 など）は `ExportError::Unsupported` で返す。
 
 ## 5. 検証ロジック
 
@@ -395,6 +418,13 @@ Go と Rust を比較して、Rust を選んだ。決め手は日本語のアク
 
 上の調査は検索結果にもとづく。バージョンや API は、実装時に必ず再確認すること。
 
+MusicXML の実装時（2026-12-10）に確かめたこと:
+
+- CeVIO AI は、複数のパートがあると最初のパートだけを読む。読み書きは UTF-8（https://cevio-ai-en.pages.dev/songtrack/fileimport 。非公式の英訳ミラー）。
+- Synthesizer V は、タイの後半を別の音符として取り込み「la」を入れたという報告がある（https://forum.dreamtonics.com/t/2-2-0b2-lyric-import-problems-from-musicxml-and-midi/7250 。β 版の頃のフォーラム）。メリスマは語の頭に歌詞を置き、延長線（extend）を付けるとよいという報告もある（https://forums.steinberg.net/t/melismas-dorico-to-synthesizer-v/1016848 、2025 年 12 月）。
+- VOICEVOX の MusicXML の取り込みについては、公式の情報が見つからなかった。
+- 歌詞の無い音符、延ばしの記号（`-`、`ー`）、かな・ローマ字の扱いは、どのソフトも文書に無い。実機での確認結果は `docs/export-checklist.md` に記録する。
+
 ## 7. 開発フェーズ
 
 各フェーズの終わりに、動くものと、短い記録を残す。
@@ -464,6 +494,8 @@ plugin/
 - 日本語歌詞をかなとローマ字のどちらで渡すか、英語の音節分割をどう渡すかは、`options` にする。
 - 検証: 著作権切れの曲の整列結果を、各形式で書き出す。ユーザーが Synthesizer V、VOICEVOX、CeVIO AI などで開いて確認する。確認項目の表（形式 × ソフト × 結果）を `docs/export-checklist.md` に作り、結果を記録する。
 - 各 DAW が歌詞付き SMF を取り込めるかの確認も、ユーザーが手動で行う。
+- 確認用のサンプルは `cargo run -p lyricfit-core --example export_samples -- <dir>` で、fixtures/public の曲を形式とオプションの組ごとに書き出す。fixtures/public の MIDI は `examples/make_public_fixtures.rs` で生成する。
+- 進み具合: MusicXML（`experimental`、各ソフトでの確認待ち）。
 
 ### フェーズ 8: 配布
 
@@ -482,21 +514,22 @@ plugin/
 - 拍の粒度。2 拍目・4 拍目と裏拍はすべて weak 扱いのため、2 拍目に強勢が乗るかどうかは区別できない。強勢の判定は strong と medium だけで行う。
 - 英語の発音は辞書の最初の発音だけを使う。別の発音は音節数の案内にとどまり、強勢や音素は使わない。
 - 英語の綴りの音節区切りは近似。辞書の全語で、断片が N 個で連結が表層に戻ることは確かめているが、区切り位置の正しさは保証しない。
-- 文字数が音節数より少ない語（W は 3 音節）は、2 つ目以降の音節の `text` が空になり、区切りの `reading` も空になる。歌声合成ソフト向けの書き出し（フェーズ 7）までに、渡し方（語全体を最初の音符に置き、残りを伸ばしの記号にするなど）を決める。
+- 文字数が音節数より少ない語（W は 3 音節）は、2 つ目以降の音節の `text` が空になり、区切りの `reading` も空になる。MusicXML では、空の音節を伸ばしとして書き、警告で知らせる（4.5）。音としては音節が足りないため、各ソフトでの歌われ方は未確認。
 - 1 音節語の強勢は当てにならないため、既定では判定しない（`stress_monosyllables`）。
-- `fixtures/public` に英語の曲がまだ無い。フェーズ 4 の完了条件は、コードで生成した旋律（きらきら星の原曲）でだけ確かめている。
+- `fixtures/public` の英語の曲は Twinkle Twinkle Little Star だけで、休符もメリスマも無い。正しい歌詞は違反 0 で整列された。英語の延ばしや休符を含む曲での確認はまだ。
 - 日英混在の行で、英語の語の直後にある単独の助詞（「Heartに」の「に」）は助詞に分類された。ただし、区間の境で形態素解析の文脈が切れるため、他の組み合わせでの分類は保証しない。
 - 未知語の検出の取りこぼし。辞書にないかな列は、小書き仮名の誤分割以外は検出できない（モーラ数は概ね正しい）。
 - 弱起（小節線の前から始まるフレーズ）と、最大小節数による分割。分割は音符の鳴り始めの小節で決めるため、弱起の音は前のフレーズに残る。弱起で始まるフレーズは、弱起の小節から数えるため、次の分割が 1 小節早くなる。fixtures/public の曲で確かめ、必要なら規則を変える。
-- capacity と long の既定値の妥当性。生成した旋律では、8 分音符以上の音符がすべて 2 モーラ分と数えられ、`max` がほぼ `typical` の 2 倍になる。4 分音符以上を long とするため、多くの音符が long になる。fixtures/public の曲がまだ無いため、フェーズ 3 では調整していない。曲が揃ってから、`capacity.min_mora_quarters`、`long_quarters` と整列の係数（5.2）を合わせて調整する。
-- フェーズ 3 の完了条件のうち「唱歌・童謡の正しい歌詞が少ない違反で整列される」は、fixtures/public の曲を置いてから確かめる。いまはコードで生成した旋律でだけ確かめている。
+- capacity と long の既定値の妥当性。生成した旋律では、8 分音符以上の音符がすべて 2 モーラ分と数えられ、`max` がほぼ `typical` の 2 倍になる。4 分音符以上を long とするため、多くの音符が long になる。フェーズ 3、7 では調整していない。fixtures/public の曲と実際の曲で使ってから、`capacity.min_mora_quarters`、`long_quarters` と整列の係数（5.2）を合わせて調整する。
+- フェーズ 3 の完了条件（唱歌・童謡の正しい歌詞が少ない違反で整列される）は、ふるさと（1 番、4 フレーズ）で確かめた。違反は 5 件（info の `ACCENT_CONTOUR_MISMATCH` 3 件、warn の「かのかわ」の「の」の `PARTICLE_ON_STRONG_BEAT` と、3 フレーズ目の `MORA_UNDERFLOW`）。
+- ふるさとの 3 フレーズ目「ゆめはいまも めぐりて」（15 音符に 10 モーラ）で、整列した延ばしの位置が歌い方と違う。歌では 9〜11 小節の頭の 8 分音符 2 つと、12 小節の「て」を伸ばすが、整列は「も」を 11 小節の頭の 8 分音符 2 つまで伸ばし、「め」を付点 4 分音符に、「り」を 12 小節の頭に置いた。メリスマは小節の頭の短い音符の組に来やすい、という傾向をコストに入れるかを、実際の曲で使ってから決める。旋律の打ち込み自体もまだ楽譜と照合していない（`fixtures/public/SOURCES.md`）。
 - 長音符で開口でない母音（イ、ウ）を避けるコスト（5.2 の当初の案）は未実装。
 - 2 モーラ以上の助詞（から、まで）は、2 つ目以降のモーラが強拍に乗っても助詞としてコストを数える。
 - SMF のトラック名と歌詞テキストの文字コード。midly は歌詞メタイベント（`MetaMessage::Lyric`）をバイト列のまま読み書きできるが、日本の DAW の SMF は Shift_JIS のことがある。いまはトラック名を UTF-8 として読み、読めない部分は置き換えている。歌詞付き SMF の書き出し（フェーズ 7）までに、読み書きの文字コードを決める。
 - 各 DAW（Cubase、Logic、Fender Studio Pro、Pro Tools）が、歌詞付き SMF を取り込めるか。特に Pro Tools は怪しい。
-- MusicXML で、詰め込み、分割によるリズム変更と、延ばし（hold）をどう表現するか。ソフトごとの読み込み結果（Synthesizer V Studio 2、VOICEVOX、CeVIO AI）の確認。
+- MusicXML の各ソフト（Synthesizer V Studio 2、VOICEVOX、CeVIO AI、OpenUtau）での読み込み結果。延ばしの 3 方式、タイ、詰め込み・分割、3 連符（`<type>` なし）、単独の特殊拍、クオンタイズしていない MIDI。確認が済むまで `musicxml` は `experimental`。
 - 歌詞付き SMF で、トラック名などのテキストイベントが歌詞に混ざらないようにする方法。
-- 日本語歌詞をかな・ローマ字のどちらで渡すと、各ソフトが正しく読むか。英語の音節分割の渡し方。
+- 日本語歌詞をかな・ローマ字のどちらで渡すと、各ソフトが正しく読むか。「っ」のローマ字（単独の音符や語末で `cl`）は仮。英語は綴りの音節断片と `syllabic` で渡しているが、語全体を渡すほうがよいソフトがあるかは未確認。
 - SVP（JSON）の仕様。公式のスキーマ文書があるか。
 - UtaFormatix の利用条件と、`.ufdata` の仕様の安定性。
 - 辞書（naist-jdic、CMUdict）のライセンスの扱い。CMUdict は配布するバイナリに `LICENSE` の全文を再現する必要がある。naist-jdic は配布時の表記を確認する。
