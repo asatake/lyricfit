@@ -153,6 +153,11 @@ impl MeterMap {
         let mut bars = Vec::new();
         let mut number: u32 = 1;
         for (i, seg) in self.segments.iter().enumerate() {
+            // `end` より後の区間は小節を作らないので、その拍子が整数 tick にならなくても失敗させない。
+            // 抜けずに飛ばすのは、逆順の拍子が後ろにあるとき、呼び出し側が小節の不連続で検出できるようにするため
+            if i > 0 && seg.tick >= end {
+                continue;
+            }
             let scaled_len = u128::from(seg.num) * self.grid;
             let den = u128::from(seg.den);
             if !scaled_len.is_multiple_of(den) {
@@ -567,6 +572,14 @@ mod tests {
     fn non_integer_bar_lines_are_none() {
         let m = MeterMap::new(&[ts(0, 1, 256)], PPQ, 30, 240, &[]);
         assert_eq!(m.bars_until(100), None);
+    }
+
+    #[test]
+    fn meter_after_the_end_is_ignored_even_if_not_integer() {
+        // 1/64 拍子は PPQ 100 で小節線が 6.25 tick になる
+        let m = MeterMap::new(&[ts(0, 4, 4), ts(800, 1, 64)], 100, 0, 0, &[]);
+        assert_eq!(spans(&m, 100), vec![(1, 0, 400, 4, 4)]);
+        assert_eq!(m.bars_until(801), None);
     }
 
     #[test]
