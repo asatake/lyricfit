@@ -1,0 +1,107 @@
+---
+source: lyricfit-core/tests/lyric_ja.rs
+expression: "analyze(\"橋を渡る\")"
+---
+{
+  "accent_phrases": [
+    {
+      "accent": 2,
+      "words": {
+        "end": 2,
+        "start": 0
+      }
+    },
+    {
+      "accent": 0,
+      "words": {
+        "end": 3,
+        "start": 2
+      }
+    }
+  ],
+  "language": "ja",
+  "text": "橋を渡る",
+  "units": [
+    {
+      "kind": "normal",
+      "text": "ハ",
+      "voiced": true,
+      "word": 0
+    },
+    {
+      "kind": "normal",
+      "text": "シ",
+      "voiced": true,
+      "word": 0
+    },
+    {
+      "kind": "normal",
+      "text": "ヲ",
+      "voiced": true,
+      "word": 1
+    },
+    {
+      "kind": "normal",
+      "text": "ワ",
+      "voiced": true,
+      "word": 2
+    },
+    {
+      "kind": "normal",
+      "text": "タ",
+      "voiced": true,
+      "word": 2
+    },
+    {
+      "kind": "normal",
+      "text": "ル",
+      "voiced": true,
+      "word": 2
+    }
+  ],
+  "warnings": [],
+  "words": [
+    {
+      "class": "content",
+      "pos": "名詞,一般,*,*",
+      "reading": "ハシ",
+      "span": {
+        "end": 1,
+        "start": 0
+      },
+      "surface": "橋",
+      "units": {
+        "end": 2,
+        "start": 0
+      }
+    },
+    {
+      "class": "particle",
+      "pos": "助詞,格助詞,一般,*",
+      "reading": "ヲ",
+      "span": {
+        "end": 2,
+        "start": 1
+      },
+      "surface": "を",
+      "units": {
+        "end": 3,
+        "start": 2
+      }
+    },
+    {
+      "class": "content",
+      "pos": "動詞,自立,*,*",
+      "reading": "ワタル",
+      "span": {
+        "end": 4,
+        "start": 2
+      },
+      "surface": "渡る",
+      "units": {
+        "end": 6,
+        "start": 3
+      }
+    }
+  ]
+}

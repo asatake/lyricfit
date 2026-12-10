@@ -10,8 +10,7 @@
 use std::error::Error;
 use std::time::Instant;
 
-use jpreprocess::kind::JPreprocessDictionaryKind;
-use jpreprocess::{DefaultTokenizer, JPreprocess, SystemDictionaryConfig};
+use jpreprocess::{DefaultTokenizer, JPreprocess};
 
 const DEFAULT_SENTENCES: &[&str] = &[
     "雨が降る",
@@ -51,8 +50,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
 
     let t0 = Instant::now();
-    let dict = SystemDictionaryConfig::Bundled(JPreprocessDictionaryKind::NaistJdic).load()?;
-    let jp = JPreprocess::with_dictionaries(dict, None);
+    let jp = JPreprocess::with_dictionaries(lyricfit_jdic::load()?, None);
     let load_time = t0.elapsed();
 
     let t1 = Instant::now();

@@ -1,0 +1,15 @@
+[package]
+name = "lyricfit-jdic"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+# jpreprocess 0.17 と同じ版。ビルド済み辞書は作った版の jpreprocess でしか使えない。
+lindera-dictionary = "~7.0.0"
+
+[build-dependencies]
+flate2 = "1.1.2"
+md5 = "0.8.0"
+tar = "0.4.44"
