@@ -454,7 +454,7 @@ plugin/
 - 読み込みは `claude --plugin-dir ./plugin`。マーケットプレイスとインストールの経路は、フェーズ 8 で決める。
 - ツール名は `mcp__plugin_lyricfit_lyricfit__<tool>`。skill の `allowed-tools` には、ファイルを書かない 3 つ（`analyze_melody`、`check_lyrics`、`list_export_formats`）だけを入れる。`export_alignment` は毎回ユーザーの許可を通す。
 - skill の書き直しの規則: 対象は `error` と `warn`。`info` は伝えるだけ。1 セクションにつき、書き直して呼び直すのは 3 回まで。残ったら、受け入れる、整列の設定を変える、ユーザーが直す、の選択肢を示す。
-- skill は、`midi_path` と `output_dir` を絶対パスで渡し、旋律を常に `midi_path` で渡す。部分的な確認では、`must_include` にフレーズを指定する（省くと、渡した行の中だけを探すため）。
+- skill は、`midi_path` と `output_dir` を絶対パスで渡し、旋律を常に `midi_path` で渡す。部分的な確認では、`must_include` は、フレーズを指定し、そのフレーズの行を今回渡すものだけにする（フレーズを省くと渡した行の中だけを探し、行を渡していないフレーズを指定するとエラーになるため）。残りは全体の確認で渡す。
 - 歌いにくかった箇所のメモは、`docs/usage-notes-template.md` を写して `fixtures/private/notes/` に書く（未発表の歌詞を含むため、コミットしない）。
 
 ### フェーズ 7: 歌声合成ソフト向けの出力形式
