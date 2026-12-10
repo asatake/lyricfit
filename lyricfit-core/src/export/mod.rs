@@ -263,7 +263,12 @@ pub(crate) mod testutil {
                     1920,
                     Some(("a, \"b\"", "あ", Normal, Some(Syllabic::Single))),
                 ),
-                note(1, 1, 2400, Some(("", "い", SplitContinuation, None))),
+                note(
+                    1,
+                    1,
+                    2400,
+                    Some(("", "い", SplitContinuation, Some(Syllabic::End))),
+                ),
                 note(1, 2, 2880, None),
             ],
             warnings: vec![ScoreWarning {
