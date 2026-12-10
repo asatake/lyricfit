@@ -5,6 +5,8 @@
 
 mod csv;
 mod json;
+#[allow(dead_code)]
+mod kana;
 mod score;
 mod text;
 
