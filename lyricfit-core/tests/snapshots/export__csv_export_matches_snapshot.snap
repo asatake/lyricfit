@@ -1,0 +1,17 @@
+---
+source: lyricfit-core/tests/export.rs
+expression: "export(\"csv\", &Value::Null)"
+---
+phrase,idx,tick,dur,pitch,kind,surface,reading,syllabic,lang
+0,0,0,240,60,normal,飴,ア,begin,ja
+0,1,240,240,62,normal,,メ,end,ja
+0,2,480,240,64,normal,を,ヲ,single,ja
+0,3,720,240,62,normal,渡す,ワ,begin,ja
+0,4,960,240,64,normal,,タ,middle,ja
+0,5,1200,240,65,normal,,ス,end,ja
+1,6,2400,480,60,normal,Twinkle,Twin,begin,en
+1,7,2880,480,60,normal,,kle,end,en
+1,8,3360,480,67,normal,twinkle,twin,begin,en
+1,9,3840,480,67,normal,,kle,end,en
+2,10,5280,480,69,,,,,
+2,11,5760,480,69,,,,,

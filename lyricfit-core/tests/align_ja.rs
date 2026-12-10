@@ -147,7 +147,7 @@ fn second_phrase_reports_song_wide_note_indices() {
 
     assert_eq!(codes(&r), vec![ViolationCode::ParticleOnStrongBeat]);
     let v = &r.violations[0];
-    assert_eq!(v.phrase, 1);
+    assert_eq!(v.phrase, Some(1));
     assert_eq!(v.note_idx, Some(4));
     assert!(v.message_ja.contains("音符 4"), "{}", v.message_ja);
 }

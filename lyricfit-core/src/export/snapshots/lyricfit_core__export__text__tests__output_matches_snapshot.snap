@@ -1,0 +1,11 @@
+---
+source: lyricfit-core/src/export/text.rs
+expression: "String::from_utf8(sink.files[0].1.clone()).expect(\"UTF-8\")"
+---
+[phrase 0 | bar 1]
+空
+そ ら ー _
+
+[phrase 1 | bar 2]
+a, "b"
+あ + _
