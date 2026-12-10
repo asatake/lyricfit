@@ -3,6 +3,7 @@
 //! エラーは利用者が読んで直せる日本語の文字列で返す。
 
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use lyricfit_core::align::{self, AlignOptions, CheckResult, LineInput};
@@ -140,16 +141,35 @@ impl DirSink {
 impl ExportSink for DirSink {
     fn write_file(&mut self, extension: &str, bytes: &[u8]) -> Result<String, ExportError> {
         let path = self.target(extension);
-        // 組み込みの形式は 1 回の書き出しで 1 ファイルだけなので、書く直前の確認で足りる。
-        // 複数ファイルの形式を足すときは、全ファイルの存在確認を先に済ませる形へ変える
-        if !self.overwrite && path.exists() {
+        fs::create_dir_all(&self.dir).map_err(|e| io_error(&self.dir, &e))?;
+        // リンク先の別のファイルを上書きしないよう、シンボリックリンクには書かない
+        if fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink()) {
             return Err(ExportError::Io(format!(
-                "「{}」は既にあります。上書きするなら overwrite を true に、残すなら file_stem を変えてください",
+                "「{}」はシンボリックリンクのため書けません。file_stem か output_dir を変えてください",
                 path.display()
             )));
         }
-        fs::create_dir_all(&self.dir).map_err(|e| io_error(&self.dir, &e))?;
-        fs::write(&path, bytes).map_err(|e| io_error(&path, &e))?;
+        // 存在確認と書き込みの間に別のファイルが作られても上書きしないよう、create_new で開く。
+        // 組み込みの形式は 1 回の書き出しで 1 ファイルだけなので、ファイルごとの判定で足りる。
+        // 複数ファイルの形式を足すときは、全ファイルの存在確認を先に済ませる形へ変える
+        let mut open = fs::OpenOptions::new();
+        open.write(true);
+        if self.overwrite {
+            open.create(true).truncate(true);
+        } else {
+            open.create_new(true);
+        }
+        let mut file = open.open(&path).map_err(|e| {
+            if e.kind() == std::io::ErrorKind::AlreadyExists {
+                ExportError::Io(format!(
+                    "「{}」は既にあります。上書きするなら overwrite を true に、残すなら file_stem を変えてください",
+                    path.display()
+                ))
+            } else {
+                io_error(&path, &e)
+            }
+        })?;
+        file.write_all(bytes).map_err(|e| io_error(&path, &e))?;
         Ok(path.display().to_string())
     }
 }
@@ -408,6 +428,25 @@ mod tests {
         let mut params = export_params(path_source(dir.path()), dir.path());
         params.overwrite = true;
         assert!(export(&analyzer, &registry, params).is_ok());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn export_refuses_to_write_through_a_symlink() {
+        let analyzer = LyricsAnalyzer::new().unwrap();
+        let registry = ExporterRegistry::with_builtin();
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("out");
+        fs::create_dir(&out).unwrap();
+        let victim = dir.path().join("victim.txt");
+        fs::write(&victim, "keep").unwrap();
+        std::os::unix::fs::symlink(&victim, out.join("lyricfit.csv")).unwrap();
+
+        let mut params = export_params(path_source(dir.path()), dir.path());
+        params.overwrite = true;
+        let err = export(&analyzer, &registry, params).unwrap_err();
+        assert!(err.contains("シンボリックリンク"), "{err}");
+        assert_eq!(fs::read_to_string(&victim).unwrap(), "keep");
     }
 
     #[test]
