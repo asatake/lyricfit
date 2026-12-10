@@ -6,6 +6,7 @@
 mod accent;
 mod dp;
 mod options;
+mod required;
 #[cfg(test)]
 mod testutil;
 mod violation;
@@ -20,6 +21,7 @@ use crate::lang::{LangError, Language, LineAnalyzer, LyricLine};
 use crate::melody::{Melody, Phrase};
 
 pub use options::{AlignOptions, CostWeights};
+pub use required::{RequiredPhrase, check_required_phrases};
 pub use violation::{Severity, Violation, ViolationCode};
 
 use dp::{Kind, Path};

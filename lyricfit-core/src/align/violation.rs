@@ -39,6 +39,8 @@ pub enum ViolationCode {
     UnknownWord,
     NumberReading,
     EstimatedSyllables,
+    /// 必須フレーズが渡した行に含まれない
+    MissingRequiredPhrase,
 }
 
 /// LLM が直しやすい形の違反。
@@ -46,8 +48,8 @@ pub enum ViolationCode {
 pub struct Violation {
     pub code: ViolationCode,
     pub severity: Severity,
-    /// `Phrase::id`
-    pub phrase: u32,
+    /// `Phrase::id`。曲全体の指定に対する違反では `None`
+    pub phrase: Option<u32>,
     /// `Note::idx`
     pub note_idx: Option<u32>,
     /// 行内の歌う単位の番号
@@ -83,7 +85,7 @@ impl Builder<'_> {
         Violation {
             code,
             severity,
-            phrase: self.phrase.id,
+            phrase: Some(self.phrase.id),
             note_idx,
             mora_idx,
             message_ja: format!("フレーズ {}: {message}", self.phrase.id),
