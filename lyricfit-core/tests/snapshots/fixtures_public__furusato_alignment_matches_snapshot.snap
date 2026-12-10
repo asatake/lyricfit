@@ -1,0 +1,14 @@
+---
+source: lyricfit-core/tests/fixtures_public.rs
+expression: summary(&aligned)
+---
+phrase 0: ウ サ ギ オ イ シ カ ノ ヤ マ
+phrase 1: コ ブ ナ ツ リ シ カ ノ カ ワ
+phrase 2: ユ ー メ ワ イ ー マ モ ー ー メ グ リ ー テ
+phrase 3: ワ ス レ ガ タ キ フ ル サ ト
+violations:
+  AccentContourMismatch Info phrase=Some(1) note=Some(12) mora=Some(2)
+  ParticleOnStrongBeat Warn phrase=Some(1) note=Some(19) mora=Some(9)
+  AccentContourMismatch Info phrase=Some(2) note=Some(26) mora=Some(4)
+  MoraUnderflow Warn phrase=Some(2) note=Some(28) mora=None
+  AccentContourMismatch Info phrase=Some(3) note=Some(40) mora=Some(5)
