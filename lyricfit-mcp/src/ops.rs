@@ -204,12 +204,18 @@ impl ExportSink for DirSink {
     }
 }
 
+/// 新規に作って書く。書き込みに失敗したら、作ったファイルを消して不完全な出力を残さない。
 fn write_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(path)?;
-    file.write_all(bytes)
+    if let Err(e) = file.write_all(bytes) {
+        drop(file);
+        let _ = fs::remove_file(path);
+        return Err(e);
+    }
+    Ok(())
 }
 
 fn io_error(path: &Path, e: &std::io::Error) -> ExportError {
