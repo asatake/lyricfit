@@ -6,6 +6,23 @@
 
 設計の詳細は [docs/design.md](docs/design.md)。
 
+## インストール
+
+Claude Code のプラグインとして入れる。Rust などの開発環境は要らない。Claude Code の中で、次を打つ。
+
+```
+/plugin marketplace add asatake/lyricfit
+/plugin install lyricfit@lyricfit
+```
+
+- Windows では `lyricfit` の代わりに `lyricfit-windows@lyricfit` を入れる。
+- 対応: macOS（Apple シリコン、Intel）、Linux（x86_64）、Windows（x86_64）。
+- 更新: `/plugin marketplace update lyricfit` の後に、`/plugin` から更新する。
+- Claude Code の中で `/lyricfit:write-lyrics /絶対パス/vocal.mid` と打つと、作詞を始める。
+- インストール時に「プラグインはコードを実行できる」と警告が出る。lyricfit の MCP サーバーは、ネットワークに出ない。
+
+以下は、ソースからビルドして使う場合の手順。
+
 ## ビルド
 
 Rust（stable）が必要。辞書はリポジトリに含まれ、ビルド時にネットワークは使わない。
@@ -69,6 +86,8 @@ cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
+
+リリースは、`plugin/.claude-plugin/plugin.json` と `Cargo.toml` の版を上げてから、`v<版>` の tag を push する。CI が各 OS 向けにビルドして GitHub Release に zip を置き、`.claude-plugin/marketplace.json` を新しい版に向ける PR を作る。その PR をマージすると利用者に届く。詳細は design.md のフェーズ 8。
 
 ## ライセンス
 
