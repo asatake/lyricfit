@@ -9,6 +9,7 @@ use crate::lang::Language;
 use crate::melody::{BarSpan, MeterMap};
 
 use super::kana::{RomajiState, to_hiragana, to_romaji};
+use super::quantize;
 use super::{
     AlignedScore, Capability, ExportError, ExportReport, ExportSink, ExportStatus, Exporter,
     ExporterInfo, ScoreWarning, Syllabic, lang_str, options_schema, parse_options,
@@ -58,7 +59,7 @@ pub enum UnsungNotes {
 }
 
 /// musicxml 形式のオプション。
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct MusicXmlOptions {
     /// 日本語の読みの書き方。省略時は hiragana
@@ -67,7 +68,25 @@ pub struct MusicXmlOptions {
     pub hold: HoldStyle,
     /// 歌詞を載せない音符の扱い。省略時は rest
     pub unsung_notes: UnsungNotes,
+    /// 音符の始まりと終わりを 32 分音符と 16 分音符の 3 連の格子に吸着させる許容幅（4 分音符単位）。
+    /// DAW の MIDI が数 tick ずれていても、細切れの音符や休符を出さないための設定。
+    /// 0 で吸着しない。省略時は 0.0625（64 分音符）で、どの tick も最寄りの格子点から ppq/16 以内にあるため、
+    /// 既定ではすべての境界が格子点に寄る
+    pub snap_quarters: f64,
 }
+
+impl Default for MusicXmlOptions {
+    fn default() -> Self {
+        Self {
+            japanese: JapaneseScript::default(),
+            hold: HoldStyle::default(),
+            unsung_notes: UnsungNotes::default(),
+            snap_quarters: DEFAULT_SNAP_QUARTERS,
+        }
+    }
+}
+
+const DEFAULT_SNAP_QUARTERS: f64 = 0.0625;
 
 pub struct MusicXmlExporter;
 
@@ -99,6 +118,11 @@ impl Exporter for MusicXmlExporter {
         sink: &mut dyn ExportSink,
     ) -> Result<ExportReport, ExportError> {
         let opts: MusicXmlOptions = parse_options(opts)?;
+        if !opts.snap_quarters.is_finite() || opts.snap_quarters < 0.0 {
+            return Err(ExportError::InvalidOptions(
+                "snap_quarters は 0 以上の有限な数で指定してください".to_string(),
+            ));
+        }
         let rendered = render(score, &opts)?;
         let file = sink.write_file("musicxml", rendered.xml.as_bytes())?;
         let omitted = omitted(
@@ -150,6 +174,9 @@ struct Rendered {
 }
 
 fn render(score: &AlignedScore, opts: &MusicXmlOptions) -> Result<Rendered, ExportError> {
+    validate(score)?;
+    let snapped = snap_score(score, opts);
+    let score = &snapped;
     let end = validate(score)?;
     let bars = compute_bars(score, end)?;
     let scale = tick_scale(score, &bars, end)?;
@@ -164,6 +191,20 @@ fn render(score: &AlignedScore, opts: &MusicXmlOptions) -> Result<Rendered, Expo
 }
 
 // ---------------------------------------------------------------- 検証と小節
+
+/// 音符の境界を格子に吸着させた写しを返す。元の `score` は変えない。
+/// 吸着後の入力も `validate` を通すので、不正な結果は XML になる前にエラーになる。
+fn snap_score(score: &AlignedScore, opts: &MusicXmlOptions) -> AlignedScore {
+    let tol = quantize::quarters_to_ticks(opts.snap_quarters, score.ppq);
+    let spans: Vec<(u64, u64)> = score.notes.iter().map(|n| (n.tick, n.dur)).collect();
+    let snapped = quantize::snap_notes(&spans, score.ppq, tol);
+    let mut out = score.clone();
+    for (n, (tick, dur)) in out.notes.iter_mut().zip(snapped) {
+        n.tick = tick;
+        n.dur = dur;
+    }
+    out
+}
 
 /// 壊れた入力を弾き、最後の音符の終わりの tick を返す。
 fn validate(score: &AlignedScore) -> Result<u64, ExportError> {
@@ -357,7 +398,11 @@ fn resolve_lyrics(score: &AlignedScore, opts: &MusicXmlOptions) -> Resolved {
                     Role::Text(TextSpec {
                         text,
                         lang: lang_str(l.lang),
-                        syllabic: l.syllabic,
+                        // Synthesizer V は begin..end を 1 語として先頭の音符に寄せる。日本語は 1 音符 1 かななので語をつながない
+                        syllabic: match l.lang {
+                            Language::Ja => Some(Syllabic::Single),
+                            _ => l.syllabic,
+                        },
                     }),
                     false,
                 )
@@ -1506,7 +1551,10 @@ mod tests {
             assert_eq!(count_children(n, "dot"), dots, "{dur}");
         }
         // 付点 4 個は表せない（1.9375 拍）
-        let out = xml(&score_of(vec![note(0, 930, 60, None)]), &Value::Null);
+        let out = xml(
+            &score_of(vec![note(0, 930, 60, None)]),
+            &json!({ "snap_quarters": 0 }),
+        );
         let doc = parse(&out);
         assert!(child(notes_of(measures(&doc)[0])[0], "type").is_none());
     }
@@ -1665,5 +1713,107 @@ mod tests {
     fn output_is_deterministic() {
         let s = sample_score();
         assert_eq!(xml(&s, &Value::Null), xml(&s, &Value::Null));
+    }
+
+    fn syllabics(out: &str) -> Vec<String> {
+        parse(out)
+            .descendants()
+            .filter(|n| n.has_tag_name("syllabic"))
+            .filter_map(|n| n.text().map(str::to_string))
+            .collect()
+    }
+
+    #[test]
+    fn japanese_lyrics_are_always_single() {
+        let mut a = normal("ヒ");
+        a.syllabic = Some(Syllabic::Begin);
+        let mut b = normal("ラ");
+        b.syllabic = Some(Syllabic::End);
+        let out = xml(
+            &score_of(vec![note(0, 480, 60, Some(a)), note(480, 480, 62, Some(b))]),
+            &Value::Null,
+        );
+        assert_eq!(syllabics(&out), ["single", "single"]);
+    }
+
+    #[test]
+    fn english_word_keeps_begin_and_end() {
+        let en = |reading: &str, syl| NoteLyric {
+            surface: reading.to_string(),
+            reading: reading.to_string(),
+            kind: SegmentKind::Normal,
+            syllabic: Some(syl),
+            lang: Language::En,
+        };
+        let out = xml(
+            &score_of(vec![
+                note(0, 480, 60, Some(en("Twin", Syllabic::Begin))),
+                note(480, 480, 62, Some(en("kle", Syllabic::End))),
+            ]),
+            &Value::Null,
+        );
+        assert_eq!(syllabics(&out), ["begin", "end"]);
+    }
+
+    fn off_grid_score() -> AlignedScore {
+        score_of(vec![
+            note(0, 1919, 60, Some(normal("ア"))),
+            note(1919, 481, 62, Some(normal("イ"))),
+        ])
+    }
+
+    fn note_durations(out: &str) -> Vec<String> {
+        parse(out)
+            .descendants()
+            .filter(|n| n.has_tag_name("note"))
+            .map(|n| text_of(n, "duration"))
+            .collect()
+    }
+
+    #[test]
+    fn note_one_tick_before_barline_is_written_on_the_barline() {
+        let out = xml(&off_grid_score(), &Value::Null);
+        // 1 tick の片や 361 tick の端数が出ない
+        assert_eq!(note_durations(&out), ["1920", "480", "1440"]);
+        assert!(!out.contains("<duration>1</duration>"), "{out}");
+    }
+
+    #[test]
+    fn zero_snap_quarters_keeps_the_original_ticks() {
+        let out = xml(&off_grid_score(), &json!({ "snap_quarters": 0 }));
+        assert!(
+            out.contains("<duration>1919</duration>") || out.contains("<duration>1</duration>")
+        );
+        assert_ne!(out, xml(&off_grid_score(), &Value::Null));
+    }
+
+    #[test]
+    fn measures_keep_their_length_after_snapping() {
+        let out = xml(&off_grid_score(), &Value::Null);
+        let doc = parse(&out);
+        let ms = measures(&doc);
+        assert_eq!(ms.len(), 2);
+        for m in ms {
+            assert_eq!(duration_sum(m), 1920);
+        }
+    }
+
+    #[test]
+    fn invalid_snap_quarters_is_an_error() {
+        for v in [
+            json!({ "snap_quarters": -1 }),
+            json!({ "snap_quarters": "a" }),
+        ] {
+            assert!(matches!(
+                run(&off_grid_score(), &v),
+                Err(ExportError::InvalidOptions(_))
+            ));
+        }
+    }
+
+    #[test]
+    fn snap_quarters_is_in_the_options_schema() {
+        let info = MusicXmlExporter.info();
+        assert!(info.options.to_string().contains("snap_quarters"));
     }
 }
