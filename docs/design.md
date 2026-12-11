@@ -231,7 +231,7 @@ pub struct ExporterRegistry { /* id -> Box<dyn Exporter> */ }
 - ファイル名と置き場所は `ExportSink` が決め、Exporter は拡張子と中身だけを渡す。core にはテスト用の `MemorySink`、MCP 側にはディレクトリに書く sink を置く。
 - 形式ごとのオプションは、形式ごとの構造体（未知のキーはエラー）で受け、スキーマを `ExporterInfo.options` に載せる。`null` は既定値として扱う。
 - `ExporterRegistry::with_builtin()` が組み込みの形式を登録する。未実装の形式は、一覧に出さない。
-- 実装済みの形式（`musicxml` だけ `experimental`。各ソフトでの確認（`docs/export-checklist.md`）が済むまで）:
+- 実装済みの形式（`musicxml` と `smf-lyrics` は `experimental`。各ソフトでの確認（`docs/export-checklist.md`）が済むまで）:
 
 | id | 内容 | オプション | capabilities |
 |---|---|---|---|
@@ -239,6 +239,7 @@ pub struct ExporterRegistry { /* id -> Box<dyn Exporter> */ }
 | `csv` | 1 行 1 音符（`phrase,idx,tick,dur,pitch,kind,surface,reading,syllabic,lang`）。歌詞の無い音符は歌詞の列を空に。改行は LF、クォートは RFC 4180。`=` `+` `-` `@` タブ・CR で始まる欄は、表計算ソフトで数式として実行されないよう先頭に `'` を付ける。ppq・テンポ・拍子は出さず、`FORMAT_OMITS_INFO` で知らせる | なし | per_note_lyrics、hold_notation、syllabic |
 | `text` | フレーズごとに `[phrase N \| bar B]`、表層をつないだ行、音符ごとの読み（空白区切り。伸ばしは `ー`、分割の後半は `+`、休みと歌詞なしは `_`）。tick・長さ・音高・syllabic・テンポ・拍子は出さず、`FORMAT_OMITS_INFO` で知らせる | なし | per_note_lyrics、hold_notation |
 | `musicxml` | MusicXML 4.0（partwise、1 パート）。下の「MusicXML」 | `japanese`、`hold`、`unsung_notes`、`snap_quarters` | per_note_lyrics、hold_notation、syllabic、tempo_map |
+| `smf-lyrics` | 歌詞付き SMF（フォーマット 1）。下の「歌詞付き SMF」 | `japanese`、`hold`、`unsung_notes`、`encoding`、`track_name`、`snap_quarters` | per_note_lyrics、hold_notation、tempo_map |
 
 - 歌声合成ソフト向けの形式は、フェーズ 7 で 6.1 の順に足す。
 
@@ -265,6 +266,24 @@ pub struct ExporterRegistry { /* id -> Box<dyn Exporter> */ }
 - 英語の綴りの断片が空の音節（W など、文字数が音節数より少ない語）は、伸ばしとして書き、`FORMAT_OMITS_INFO` に語を挙げる。
 - 出さない情報（表記、フレーズ番号）は `FORMAT_OMITS_INFO` で知らせる。
 - 壊れた入力（音符の重なり・逆順、空、ppq 0 など）は `ExportError::Unsupported` で返す。
+
+#### 歌詞付き SMF
+
+標準 MIDI ファイル（フォーマット 1）に、歌詞を Lyric メタイベント（FF 05）で入れる。拡張子は `mid`。検証・吸着・歌詞の役割の決定（伸ばし、綴りが空の音節、ローマ字の状態）は MusicXML と共有する（`export/notes.rs`）。
+
+- ファイル: 分解能は ppq（0 と 0x7FFF 超は `Unsupported`）。トラック 0 は指揮トラックで、テンポ（FF 51、マイクロ秒は 60,000,000 / bpm を丸めた値で、1〜0xFFFFFF の外は `Unsupported`）と拍子（FF 58、分母は 2 の累乗、クロック 24、32 分音符 8）だけを置く。最後の音符の終わりより後の変更は書かない。入力にテンポが無ければ書かない（既定値を作らない）。トラック 1 が歌声で、音符を書いて最後の音符の終わりで閉じる。
+- 音符: チャンネル 0（MIDI の 1）、ベロシティ 100、NoteOn と NoteOff（0x80、ベロシティ 0）。歌詞なし（`lyric: null`）の音符は歌詞を付けずに書く。分割した音符は別々の音符で、後半も自分の読みを持つ。詰め込みの読みはつながった 1 つの歌詞。
+- 歌詞は音符の NoteOn と同じ tick に置く。同じ tick の中では NoteOff、Lyric、NoteOn の順。差分時間が 28 ビットを超えるときは `Unsupported`。
+- テキスト系のメタイベント（FF 01〜04、06、07）は、`track_name` を指定したときのトラック名（FF 03、トラック 1 の tick 0）以外は一切書かない。
+- オプション:
+  - `japanese`: MusicXML と同じ（`hiragana` 既定／`katakana`／`romaji`）。英語は綴りの断片をそのまま書く。
+  - `hold`: `dash`（既定。歌詞 `-`）／`long_vowel`（日本語は `ー`、英語は `-`。言語は伸ばす元の語の言語）／`none`（伸ばす音符に歌詞を付けない）。
+  - `unsung_notes`: MusicXML と同じ。`rest`（既定）は歌わない音符を書かず、`note` は歌詞なしの音符として書く。
+  - `encoding`: `utf8`（既定）／`shift_jis`。Shift_JIS で書けるのは、ASCII の印字文字（0x20〜0x7E）、ひらがな（U+3041〜U+3093）、カタカナ（U+30A1〜U+30F6）、長音（ー）だけ（依存を足さず、小さな変換で書く）。ほかの文字（ゔ、漢字など）は、置き換えずに `Unsupported` を返す。歌詞とトラック名に適用する。
+  - `track_name`: 既定 `null`。指定すると、トラック 1 の先頭に FF 03 を書く。
+  - `snap_quarters`: MusicXML と同じ検証と吸着。既定 0（吸着しない）。
+- 英語の綴りの断片が空の音節は、伸ばしとして書く（`hold` に従う）。`syllabic` は MIDI に載せる場所が無い。
+- 出さない情報は `FORMAT_OMITS_INFO` で知らせる。表記、フレーズ番号、英語の `syllabic`（begin／middle／end があるとき）、綴りが空の音節（語を挙げる）。
 
 ## 5. 検証ロジック
 
@@ -418,7 +437,7 @@ Go と Rust を比較して、Rust を選んだ。決め手は日本語のアク
 
 注意点と方針:
 
-- MIDI の歌詞は、歌詞メタイベント（FF 05）で入れる。ただし、MuseScore から出した MIDI を Synthesizer V に取り込んだとき、パート名が歌詞の先頭として解釈されて、歌詞が 1 音ずれた報告がある（https://musescore.org/en/node/377453 。原因はフォーラムの投稿者も未確認）。トラック名などのテキストイベントを出さないオプションを用意する。
+- MIDI の歌詞は、歌詞メタイベント（FF 05）で入れる。ただし、MuseScore から出した MIDI を Synthesizer V に取り込んだとき、パート名が歌詞の先頭として解釈されて、歌詞が 1 音ずれた報告がある（https://musescore.org/en/node/377453 。原因はフォーラムの投稿者も未確認）。`smf-lyrics` は、トラック名などのテキストイベントを既定で一切出さず、`track_name` を指定したときだけトラック名を書く。
 - UtaFormatix は、多くの歌声合成ソフトの形式を相互に変換でき、内部形式 `.ufdata`（JSON）を公開している（https://github.com/sdercolin/utaformatix3 、https://github.com/sdercolin/utaformatix-data ）。`.ufdata` を出せれば、UST、USTX、SVP、VPR、VSQX、CCS などへの変換経路になる。ただし、歌詞や音素の表現は形式ごとに統一された規格がない。
 - 実装の優先順位の案: 1. MusicXML、2. 歌詞付き SMF、3. UST / USTX、4. ufdata、5. SVP（スキーマを調べてから）。
 
@@ -430,6 +449,14 @@ MusicXML の実装時（2026-12-10）に確かめたこと:
 - Synthesizer V は、タイの後半を別の音符として取り込み「la」を入れたという報告がある（https://forum.dreamtonics.com/t/2-2-0b2-lyric-import-problems-from-musicxml-and-midi/7250 。β 版の頃のフォーラム）。メリスマは語の頭に歌詞を置き、延長線（extend）を付けるとよいという報告もある（https://forums.steinberg.net/t/melismas-dorico-to-synthesizer-v/1016848 、2025 年 12 月）。
 - VOICEVOX の MusicXML の取り込みについては、公式の情報が見つからなかった。
 - 歌詞の無い音符、延ばしの記号（`-`、`ー`）、かな・ローマ字の扱いは、どのソフトも文書に無い。実機での確認結果は `docs/export-checklist.md` に記録する。
+
+歌詞付き SMF の実装時（2026-12-11）に確かめたこと:
+
+- CeVIO AI は、MIDI の歌詞の文字コードを取り込み時に選べ、既定は Shift_JIS（ANSI）。文字化けしたら UTF-8 に切り替えるよう案内している。書き出しは Shift_JIS。トラックは一覧から選んで取り込む（https://cevio-ai-en.pages.dev/songtrack/fileimport 。非公式の英訳ミラー）。
+- OpenUtau は、FF 05 だけを歌詞として読み、トラック名（FF 03）はパート名に使う。歌詞は NoteOn と同じ tick にあるものだけを対応させる（同じ tick の中の順序は問わない）。歌詞 `-` は伸ばしとして読む。歌詞の無い音符には既定の歌詞が入る。文字コードは自動判定で、確信度が低ければ UTF-8。書き出しは UTF-8（https://github.com/stakira/OpenUtau の `OpenUtau.Core/Format/MidiWriter.cs` 。2026-12-11 の master）。
+- VoiSona は 1.17.0（2026-03-25）で MIDI の歌詞の読み書きに対応した。文字コードの記述は無い（https://voisona.com/song/news_detail/162/ ）。
+- Synthesizer V Studio 2 と VOICEVOX は、MIDI の歌詞の文字コード、読むイベントの種類、伸ばしの記号についての文書が見つからなかった。MuseScore の報告（上の注意点）は、スレッドを読めず検索結果の要約だけで確かめた。
+- MIDI の歌詞の推奨（RP-017、RP-026）は全文を読めていない。RP-017 は歌詞を ASCII に限り、RP-026 で多バイト文字を扱えるようにした、という概要だけを確かめた（https://midi.org/smf-lyric-meta-event-definition/ ）。
 
 ## 7. 開発フェーズ
 
@@ -501,7 +528,7 @@ plugin/
 - 検証: 著作権切れの曲の整列結果を、各形式で書き出す。ユーザーが Synthesizer V、VOICEVOX、CeVIO AI などで開いて確認する。確認項目の表（形式 × ソフト × 結果）を `docs/export-checklist.md` に作り、結果を記録する。
 - 各 DAW が歌詞付き SMF を取り込めるかの確認も、ユーザーが手動で行う。
 - 確認用のサンプルは `cargo run -p lyricfit-core --example export_samples -- <dir>` で、fixtures/public の曲を形式とオプションの組ごとに書き出す。fixtures/public の MIDI は `examples/make_public_fixtures.rs` で生成する。
-- 進み具合: MusicXML（`experimental`、各ソフトでの確認待ち）。
+- 進み具合: MusicXML（`experimental`、各ソフトでの確認待ち）。歌詞付き SMF（`experimental`、各ソフトでの確認待ち）。
 
 ### フェーズ 8: 配布
 
@@ -549,10 +576,10 @@ plugin/
 - ふるさとの 3 フレーズ目「ゆめはいまも めぐりて」（15 音符に 10 モーラ）で、整列した延ばしの位置が歌い方と違う。歌では 9〜11 小節の頭の 8 分音符 2 つと、12 小節の「て」を伸ばすが、整列は「も」を 11 小節の頭の 8 分音符 2 つまで伸ばし、「め」を付点 4 分音符に、「り」を 12 小節の頭に置いた。メリスマは小節の頭の短い音符の組に来やすい、という傾向をコストに入れるかを、実際の曲で使ってから決める。旋律の打ち込み自体もまだ楽譜と照合していない（`fixtures/public/SOURCES.md`）。
 - 長音符で開口でない母音（イ、ウ）を避けるコスト（5.2 の当初の案）は未実装。
 - 2 モーラ以上の助詞（から、まで）は、2 つ目以降のモーラが強拍に乗っても助詞としてコストを数える。
-- SMF のトラック名と歌詞テキストの文字コード。midly は歌詞メタイベント（`MetaMessage::Lyric`）をバイト列のまま読み書きできるが、日本の DAW の SMF は Shift_JIS のことがある。いまはトラック名を UTF-8 として読み、読めない部分は置き換えている。歌詞付き SMF の書き出し（フェーズ 7）までに、読み書きの文字コードを決める。
+- SMF の文字コード。書き出しは決まっている（UTF-8 が既定、`encoding` で Shift_JIS）。CeVIO AI は取り込み時の既定が Shift_JIS で、OpenUtau は自動判定する。読み込み側は未定で、`melody/smf.rs` はトラック名を UTF-8 として読み、読めない部分は置き換えている。日本の DAW の SMF は Shift_JIS のことがある。
 - 各 DAW（Cubase、Logic、Fender Studio Pro、Pro Tools）が、歌詞付き SMF を取り込めるか。特に Pro Tools は怪しい。
 - MusicXML の各ソフト（Synthesizer V Studio 2、VOICEVOX、CeVIO AI、OpenUtau）での読み込み結果。延ばしの 3 方式、タイ、詰め込み・分割、3 連符（`<type>` なし）、単独の特殊拍、格子からずれた MIDI の吸着、日本語の `syllabic: single`。確認が済むまで `musicxml` は `experimental`。
-- 歌詞付き SMF で、トラック名などのテキストイベントが歌詞に混ざらないようにする方法。
+- 歌詞付き SMF の各ソフトでの読み込み結果。確認が済むまで `smf-lyrics` は `experimental`。特に、歌詞 `-` と `ー` を Synthesizer V、VOICEVOX、CeVIO AI が伸ばしとして読むか（OpenUtau の `-` の扱いだけ、ソースで確かめた）と、英語の綴りの断片を MIDI の歌詞に入れたときの歌われ方。
 - 日本語歌詞をかな・ローマ字のどちらで渡すと、各ソフトが正しく読むか。「っ」のローマ字（単独の音符や語末で `cl`）は仮。英語は綴りの音節断片と `syllabic` で渡しているが、語全体を渡すほうがよいソフトがあるかは未確認。
 - SVP（JSON）の仕様。公式のスキーマ文書があるか。
 - UtaFormatix の利用条件と、`.ufdata` の仕様の安定性。
