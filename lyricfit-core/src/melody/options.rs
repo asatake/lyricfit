@@ -61,7 +61,8 @@ pub struct PhraseOptions {
     pub rest_quarters: f64,
     /// 休符で区切ったフレーズがこの小節数を超えたら小節線で分割する
     pub max_bars: u32,
-    /// フレーズの中で、この長さ以上の休符を音符のまとまり（`Phrase.groups`）の境目とする（4 分音符単位）
+    /// フレーズの中で、この長さ以上の休符を音符のまとまり（`Phrase.groups`）の境目とする（4 分音符単位）。
+    /// 拍の吸着幅（`beat_tolerance_quarters`）だけ短い休符も境目とみなす
     pub group_rest_quarters: f64,
 }
 

@@ -100,7 +100,10 @@ fn make_phrase(
         });
     }
 
-    let group_gap = quarters_to_ticks(opts.phrase.group_rest_quarters, ppq);
+    // DAW の MIDI は 1 tick ずれることがあるので、拍の吸着幅だけ閾値を緩める
+    let group_gap = quarters_to_ticks(opts.phrase.group_rest_quarters, ppq)
+        .saturating_sub(quarters_to_ticks(opts.beat_tolerance_quarters, ppq))
+        .max(1);
     let mut groups: Vec<u32> = Vec::new();
     let mut prev_end: Option<u64> = None;
     for (n, _) in group {
@@ -206,9 +209,19 @@ mod tests {
     }
 
     #[test]
-    fn gap_below_group_threshold_does_not_split() {
+    fn sixteenth_rest_one_tick_short_still_splits_groups() {
         let g = groups_of(
             &[n(0, 240, 60), n(359, 240, 62)],
+            &AnalyzeOptions::default(),
+        );
+        assert_eq!(g, vec![vec![1, 1]]);
+    }
+
+    #[test]
+    fn gap_shorter_than_threshold_minus_beat_tolerance_does_not_split() {
+        // 閾値 120 から吸着幅 30 を引いた 90 tick 未満の隙間はつながる
+        let g = groups_of(
+            &[n(0, 240, 60), n(329, 240, 62)],
             &AnalyzeOptions::default(),
         );
         assert_eq!(g, vec![vec![2]]);
