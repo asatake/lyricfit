@@ -39,7 +39,7 @@ OpenUtau は、調査（design.md 6.1）では MusicXML の取り込みが挙が
 | ひらがな | `furusato-hiragana-extend` | 正しく読まれるか | | | | |
 | カタカナ | `furusato-katakana-extend` | 正しく読まれるか | | | | |
 | ローマ字 | `furusato-romaji-extend` | 正しく読まれるか（`shi`、`tsu` など） | | | | |
-| 日本語の syllabic | `furusato-hiragana-extend` | すべて `single` で書く。かなが 1 音符に 1 つずつ乗るか（以前の `begin`／`end` では、語全体が先頭の音符にまとまった） | 以前の `begin`／`end` では語が先頭の音符にまとまった。`single` に直した版は要再確認 | | | |
+| 日本語の syllabic | `furusato-hiragana-extend` | すべて `single` で書く。かなが 1 音符に 1 つずつ乗るか（以前の `begin`／`end` では、語全体が先頭の音符にまとまった） | 以前の `begin`／`end` では語が先頭の音符にまとまった（`syllabic` が原因と推定）。`single` に直した版は要再確認 | | | |
 | 英語の音節 | `twinkle-extend` | 音節の断片（`Twin`、`kle`）と `syllabic` で、語として正しく歌われるか | | | | |
 | 英語の長い音符 | `twinkle-extend` | 2 分音符の語（star、are など）が長さどおりに歌われるか。きらきら星には延ばし（hold）が無いため、`twinkle-*` の 3 ファイルは同じ内容 | | | | |
 | タイ | （下の追加の確認） | 小節線をまたぐ音符が 1 音になるか、後半に「la」などが入らないか | | | | |

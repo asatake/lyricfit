@@ -250,12 +250,12 @@ pub struct ExporterRegistry { /* id -> Box<dyn Exporter> */ }
 - `<type>` と `<dot>` は、長さが「音価 + 付点 0〜3 個」で表せるときだけ付ける（3 連符などは `<duration>` だけ）。
 - 音符の始まりと終わりは、書き出す前に格子へ吸着させる（`export/quantize.rs`。他の形式でも使える）。格子は 32 分音符（ppq/8）と 16 分音符の 3 連（ppq/6）の倍数の和集合で、tick 0 から数える。始まりと終わりを別々に、許容幅 `snap_quarters` 以内で最も近い格子点へ寄せ、遠いほうはそのままにする。吸着で長さが 0 になる短い音符は元の位置に戻し、隣の音符の端を削って重ならないようにする。ppq が 24 で割り切れないときは吸着しない。DAW の MIDI が 1 tick ずれていても、小節線をまたぐ 1 tick の片や、半端な長さの休符が出ない。
 - 小節線をまたぐ音符は小節ごとに分け、`<tie>`（音）と `<tied>`（記譜）の両方を付ける。歌詞は最初の片だけ。小節の中では分けない。
-- 歌詞は `<lyric number="1">` の `<syllabic>` と `<text xml:lang="ja|en">`。詰め込みは読みをつないで 1 音符に置く。日本語（音符ごとの `lang` が `ja`）は常に `single` で書く。Synthesizer V Studio 2 は `begin` から `end` までを 1 語として先頭の音符にまとめてしまうため。英語は `begin`／`middle`／`end` をそのまま書く。
+- 歌詞は `<lyric number="1">` の `<syllabic>` と `<text xml:lang="ja|en">`。詰め込みは読みをつないで 1 音符に置く。日本語（音符ごとの `lang` が `ja`）は常に `single` で書く。実際の曲で、Synthesizer V Studio 2 が `begin` から `end` までの語を先頭の音符にまとめたため（`syllabic` が原因という推定で、`single` で直るかは確認待ち）。英語は `begin`／`middle`／`end` をそのまま書く。
 - オプション:
   - `japanese`: `hiragana`（既定）／`katakana`／`romaji`。読み（発音のカタカナ）を変換する。ローマ字はヘボン式寄り（し=shi、つ=tsu、ふ=fu、を=o、ん=n）。「っ」は同じ読みの中で次に子音があれば重ね、それ以外は `cl`。「ー」は直前の母音（フレーズの中で音符をまたいで追う）。変換は `export/kana.rs`。
   - `hold`: `extend`（既定。公式の例に合わせ、伸ばす前の歌詞に `<extend type="start"/>`、途中の伸ばしに `continue`、最後の伸ばしに `stop` だけの `<lyric>`）／`dash`（歌詞 `-`）／`long_vowel`（日本語は `ー`、英語は `-`）。
   - `unsung_notes`: `rest`（既定。行のあるフレーズで使わない音符を休符に）／`note`（音高を残し歌詞なし）。歌詞の無い音符は Synthesizer V で「la」になる報告があるため。
-  - `snap_quarters`: 格子に吸着させる許容幅（4 分音符単位）。既定 0.0625（64 分音符。`beat_tolerance_quarters` の既定と同じ）。0 で吸着しない。負数や有限でない値は `InvalidOptions`。
+  - `snap_quarters`: 格子に吸着させる許容幅（4 分音符単位）。既定 0.0625（64 分音符。`beat_tolerance_quarters` の既定と同じ）。ppq が 24 の倍数なら、どの tick も最寄りの格子点から ppq/16 以内にあるので、既定ではすべての境界が格子点に寄る（実質的なクオンタイズ）。0 で吸着しない。負数や有限でない値は `InvalidOptions`。
 - 行の無いフレーズの音符は、歌詞なしで音高を残す。
 - 単独の音符に乗った特殊拍（ー、っ、ん）は `normal` の区切りなので、`hold` の対象外。かなではそのまま出す。
 - 英語の綴りの断片が空の音節（W など、文字数が音節数より少ない語）は、伸ばしとして書き、`FORMAT_OMITS_INFO` に語を挙げる。
