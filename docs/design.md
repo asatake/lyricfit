@@ -549,8 +549,8 @@ plugin/
   2. `v<版>` の tag を push する。CI が版の一致を確かめ、4 つの OS でビルドし、起動を確かめ（`initialize` に応答するか）、`scripts/package-plugin.sh` で 2 つの zip を作る。
   3. CI が GitHub Release を作って zip を置き、`scripts/write-marketplace.sh` で `marketplace.json` の `url` と `sha256` を新しい版に向ける PR を作る。
   4. その PR をマージすると、利用者に届く（`/plugin marketplace update lyricfit`。サードパーティのマーケットプレイスは、既定で自動更新されない）。
-  - 手動で起動（`workflow_dispatch`）すると、zip を成果物に置くだけで、Release と PR は作らない。
-  - PR を作るには、リポジトリの設定で「Allow GitHub Actions to create and approve pull requests」を有効にする。
+  - ワークフローや `plugin/`、`scripts/` などを変えた PR と、手動の起動（`workflow_dispatch`）では、zip を成果物に置くだけで、Release と PR は作らない。
+  - PR を作るには、リポジトリの設定で「Allow GitHub Actions to create and approve pull requests」を有効にする。PR の作成は Release と別のジョブにしてあり、失敗してもそのジョブだけ再実行できる。
   - 第三者の action は commit SHA で固定している。
 - 採らない方法:
   - 初回起動時にバイナリをダウンロードする。実行時にネットワークへ出ない原則（設計原則 2）に反する。`SessionStart` hook で取得しても、MCP サーバーの起動を hook の完了まで待たせる仕組みが文書に無い。

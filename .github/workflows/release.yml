@@ -3,7 +3,18 @@ name: release
 on:
   push:
     tags: ["v*"]
-  # 手動で起動したときは、zip を作って成果物に置くだけで、Release と PR は作らない。
+  # tag 以外では、zip を作って成果物に置くだけで、Release と PR は作らない。
+  # workflow_dispatch は main にあるワークフローしか起動できないため、変更は PR で確かめる。
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/**
+      - packaging/**
+      - plugin/**
+      - about.toml
+      - about.hbs
+      - Cargo.lock
+      - "**/Cargo.toml"
   workflow_dispatch:
 
 permissions:
@@ -72,12 +83,15 @@ jobs:
         run: |
           bin="target/${{ matrix.target }}/release/${{ matrix.exe }}"
           req='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}'
-          printf '%s\n' "$req" | "$bin" 2>/dev/null | grep -q '"protocolVersion"'
+          # grep -q で先にパイプを閉じると、pipefail でサーバー側の書き込みエラーが失敗になるため、出力を受け取ってから調べる。
+          out=$(printf '%s\n' "$req" | "$bin" 2>/dev/null)
+          grep -q '"protocolVersion"' <<<"$out"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: bin-${{ matrix.platform }}
           path: target/${{ matrix.target }}/release/${{ matrix.exe }}
           if-no-files-found: error
+          retention-days: 7
 
   package:
     needs: [version, build]
@@ -116,6 +130,7 @@ jobs:
           name: plugin-zips
           path: dist/*.zip
           if-no-files-found: error
+          retention-days: 7
 
   release:
     if: github.ref_type == 'tag'
@@ -123,13 +138,10 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-      pull-requests: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: main
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: plugin-zips
@@ -142,6 +154,20 @@ jobs:
             --verify-tag \
             --title "v$VERSION" \
             --generate-notes
+
+  # Release と分け、PR の作成に失敗しても（リポジトリの設定で Actions の PR 作成が無効など）このジョブだけ再実行できるようにする。
+  marketplace:
+    needs: [version, package, release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
       - name: marketplace.json を新しい版に向ける
         run: scripts/write-marketplace.sh "$VERSION" "${{ needs.package.outputs.sha_unix }}" "${{ needs.package.outputs.sha_win }}"
       # marketplace.json は main にあり、利用者はそれを読む。Release の後に PR で切り替え、マージで公開する。
