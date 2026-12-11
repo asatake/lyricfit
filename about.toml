@@ -1,0 +1,12 @@
+# 配布するバイナリに入る依存のライセンス表示を、cargo about generate で一覧にする。
+# 使ってよいライセンスの許可リスト。ここに無いライセンスの依存が増えると、生成が失敗する。
+accepted = [
+    "Apache-2.0",
+    "MIT",
+    "BSD-3-Clause",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
