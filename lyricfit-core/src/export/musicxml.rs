@@ -357,7 +357,11 @@ fn resolve_lyrics(score: &AlignedScore, opts: &MusicXmlOptions) -> Resolved {
                     Role::Text(TextSpec {
                         text,
                         lang: lang_str(l.lang),
-                        syllabic: l.syllabic,
+                        // Synthesizer V は begin..end を 1 語として先頭の音符に寄せる。日本語は 1 音符 1 かななので語をつながない
+                        syllabic: match l.lang {
+                            Language::Ja => Some(Syllabic::Single),
+                            _ => l.syllabic,
+                        },
                     }),
                     false,
                 )
@@ -1665,5 +1669,45 @@ mod tests {
     fn output_is_deterministic() {
         let s = sample_score();
         assert_eq!(xml(&s, &Value::Null), xml(&s, &Value::Null));
+    }
+
+    fn syllabics(out: &str) -> Vec<String> {
+        parse(out)
+            .descendants()
+            .filter(|n| n.has_tag_name("syllabic"))
+            .filter_map(|n| n.text().map(str::to_string))
+            .collect()
+    }
+
+    #[test]
+    fn japanese_lyrics_are_always_single() {
+        let mut a = normal("ヒ");
+        a.syllabic = Some(Syllabic::Begin);
+        let mut b = normal("ラ");
+        b.syllabic = Some(Syllabic::End);
+        let out = xml(
+            &score_of(vec![note(0, 480, 60, Some(a)), note(480, 480, 62, Some(b))]),
+            &Value::Null,
+        );
+        assert_eq!(syllabics(&out), ["single", "single"]);
+    }
+
+    #[test]
+    fn english_word_keeps_begin_and_end() {
+        let en = |reading: &str, syl| NoteLyric {
+            surface: reading.to_string(),
+            reading: reading.to_string(),
+            kind: SegmentKind::Normal,
+            syllabic: Some(syl),
+            lang: Language::En,
+        };
+        let out = xml(
+            &score_of(vec![
+                note(0, 480, 60, Some(en("Twin", Syllabic::Begin))),
+                note(480, 480, 62, Some(en("kle", Syllabic::End))),
+            ]),
+            &Value::Null,
+        );
+        assert_eq!(syllabics(&out), ["begin", "end"]);
     }
 }

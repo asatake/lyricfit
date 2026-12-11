@@ -49,7 +49,7 @@ expression: "export(\"musicxml\", &Value::Null)"
         <voice>1</voice>
         <type>eighth</type>
         <lyric number="1">
-          <syllabic>begin</syllabic>
+          <syllabic>single</syllabic>
           <text xml:lang="ja">あ</text>
         </lyric>
       </note>
@@ -62,7 +62,7 @@ expression: "export(\"musicxml\", &Value::Null)"
         <voice>1</voice>
         <type>eighth</type>
         <lyric number="1">
-          <syllabic>end</syllabic>
+          <syllabic>single</syllabic>
           <text xml:lang="ja">め</text>
         </lyric>
       </note>
@@ -88,7 +88,7 @@ expression: "export(\"musicxml\", &Value::Null)"
         <voice>1</voice>
         <type>eighth</type>
         <lyric number="1">
-          <syllabic>begin</syllabic>
+          <syllabic>single</syllabic>
           <text xml:lang="ja">わ</text>
         </lyric>
       </note>
@@ -101,7 +101,7 @@ expression: "export(\"musicxml\", &Value::Null)"
         <voice>1</voice>
         <type>eighth</type>
         <lyric number="1">
-          <syllabic>middle</syllabic>
+          <syllabic>single</syllabic>
           <text xml:lang="ja">た</text>
         </lyric>
       </note>
@@ -114,7 +114,7 @@ expression: "export(\"musicxml\", &Value::Null)"
         <voice>1</voice>
         <type>eighth</type>
         <lyric number="1">
-          <syllabic>end</syllabic>
+          <syllabic>single</syllabic>
           <text xml:lang="ja">す</text>
         </lyric>
       </note>

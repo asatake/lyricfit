@@ -49,7 +49,7 @@ expression: "xml(&sample_score(), &Value::Null)"
         <voice>1</voice>
         <type>quarter</type>
         <lyric number="1">
-          <syllabic>begin</syllabic>
+          <syllabic>single</syllabic>
           <text xml:lang="ja">そ</text>
         </lyric>
       </note>
@@ -62,7 +62,7 @@ expression: "xml(&sample_score(), &Value::Null)"
         <voice>1</voice>
         <type>quarter</type>
         <lyric number="1">
-          <syllabic>end</syllabic>
+          <syllabic>single</syllabic>
           <text xml:lang="ja">ら</text>
           <extend type="start"/>
         </lyric>
@@ -109,7 +109,7 @@ expression: "xml(&sample_score(), &Value::Null)"
         <voice>1</voice>
         <type>quarter</type>
         <lyric number="1">
-          <syllabic>end</syllabic>
+          <syllabic>single</syllabic>
           <text xml:lang="ja">い</text>
         </lyric>
       </note>
