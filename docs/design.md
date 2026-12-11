@@ -254,7 +254,7 @@ pub struct ExporterRegistry { /* id -> Box<dyn Exporter> */ }
 - `<type>` と `<dot>` は、長さが「音価 + 付点 0〜3 個」で表せるときだけ付ける（3 連符などは `<duration>` だけ）。
 - 音符の始まりと終わりは、書き出す前に格子へ吸着させる（`export/quantize.rs`。他の形式でも使える）。格子は 32 分音符（ppq/8）と 16 分音符の 3 連（ppq/6）の倍数の和集合で、tick 0 から数える。始まりと終わりを別々に、許容幅 `snap_quarters` 以内で最も近い格子点へ寄せ、遠いほうはそのままにする。吸着で長さが 0 になる短い音符は元の位置に戻し、隣の音符の端を削って重ならないようにする。ppq が 24 で割り切れないときは吸着しない。DAW の MIDI が 1 tick ずれていても、小節線をまたぐ 1 tick の片や、半端な長さの休符が出ない。
 - 小節線をまたぐ音符は小節ごとに分け、`<tie>`（音）と `<tied>`（記譜）の両方を付ける。歌詞は最初の片だけ。小節の中では分けない。
-- 歌詞は `<lyric number="1">` の `<syllabic>` と `<text xml:lang="ja|en">`。詰め込みは読みをつないで 1 音符に置く。日本語（音符ごとの `lang` が `ja`）は常に `single` で書く。実際の曲で、Synthesizer V Studio 2 が `begin` から `end` までの語を先頭の音符にまとめたため（`syllabic` が原因という推定で、`single` で直るかは確認待ち）。英語は `begin`／`middle`／`end` をそのまま書く。
+- 歌詞は `<lyric number="1">` の `<syllabic>` と `<text xml:lang="ja|en">`。詰め込みは読みをつないで 1 音符に置く。日本語（音符ごとの `lang` が `ja`）は常に `single` で書く。Synthesizer V Studio 2 は `begin` から `end` までの語を先頭の音符にまとめ、`single` にすると音符ごとに分かれる（実際の曲で確認）。英語は `begin`／`middle`／`end` をそのまま書く。
 - オプション:
   - `japanese`: `hiragana`（既定）／`katakana`／`romaji`。読み（発音のカタカナ）を変換する。ローマ字はヘボン式寄り（し=shi、つ=tsu、ふ=fu、を=o、ん=n）。「っ」は同じ読みの中で次に子音があれば重ね、それ以外は `cl`。「ー」は直前の母音（フレーズの中で音符をまたいで追う）。変換は `export/kana.rs`。
   - `hold`: `extend`（既定。公式の例に合わせ、伸ばす前の歌詞に `<extend type="start"/>`、途中の伸ばしに `continue`、最後の伸ばしに `stop` だけの `<lyric>`）／`dash`（歌詞 `-`）／`long_vowel`（日本語は `ー`、英語は `-`）。
@@ -551,7 +551,7 @@ plugin/
 - 2 モーラ以上の助詞（から、まで）は、2 つ目以降のモーラが強拍に乗っても助詞としてコストを数える。
 - SMF のトラック名と歌詞テキストの文字コード。midly は歌詞メタイベント（`MetaMessage::Lyric`）をバイト列のまま読み書きできるが、日本の DAW の SMF は Shift_JIS のことがある。いまはトラック名を UTF-8 として読み、読めない部分は置き換えている。歌詞付き SMF の書き出し（フェーズ 7）までに、読み書きの文字コードを決める。
 - 各 DAW（Cubase、Logic、Fender Studio Pro、Pro Tools）が、歌詞付き SMF を取り込めるか。特に Pro Tools は怪しい。
-- MusicXML の各ソフト（Synthesizer V Studio 2、VOICEVOX、CeVIO AI、OpenUtau）での読み込み結果。延ばしの 3 方式、タイ、詰め込み・分割、3 連符（`<type>` なし）、単独の特殊拍、格子からずれた MIDI の吸着、日本語の `syllabic: single`。確認が済むまで `musicxml` は `experimental`。
+- MusicXML の各ソフト（Synthesizer V Studio 2、VOICEVOX、CeVIO AI、OpenUtau）での読み込み結果。延ばしの 3 方式、タイ、詰め込み・分割、3 連符（`<type>` なし）、単独の特殊拍、格子からずれた MIDI の吸着、日本語の `syllabic: single`（この 2 つは Synthesizer V Studio 2 で確認済み）。確認が済むまで `musicxml` は `experimental`。
 - 歌詞付き SMF で、トラック名などのテキストイベントが歌詞に混ざらないようにする方法。
 - 日本語歌詞をかな・ローマ字のどちらで渡すと、各ソフトが正しく読むか。「っ」のローマ字（単独の音符や語末で `cl`）は仮。英語は綴りの音節断片と `syllabic` で渡しているが、語全体を渡すほうがよいソフトがあるかは未確認。
 - SVP（JSON）の仕様。公式のスキーマ文書があるか。
