@@ -156,3 +156,46 @@ impl SmfBuilder {
         out
     }
 }
+
+/// SMF の全イベントを（tick、トラック、内容）の行にする。スナップショット用。
+#[allow(dead_code)]
+pub fn dump_smf(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+
+    let text = |b: &[u8]| match std::str::from_utf8(b) {
+        Ok(s) => format!("{s:?}"),
+        Err(_) => format!("{b:02X?}"),
+    };
+    let smf = Smf::parse(bytes).expect("SMF を読めること");
+    let Timing::Metrical(ppq) = smf.header.timing else {
+        panic!("Metrical のはず");
+    };
+    let mut out = format!("format={:?} ppq={ppq}\n", smf.header.format);
+    for (t, track) in smf.tracks.iter().enumerate() {
+        let mut tick = 0u64;
+        for ev in track {
+            tick += u64::from(ev.delta.as_int());
+            let desc = match &ev.kind {
+                TrackEventKind::Midi { channel, message } => match message {
+                    MidiMessage::NoteOn { key, vel } => {
+                        format!("NoteOn ch{channel} key{key} vel{vel}")
+                    }
+                    MidiMessage::NoteOff { key, vel } => {
+                        format!("NoteOff ch{channel} key{key} vel{vel}")
+                    }
+                    other => format!("{other:?}"),
+                },
+                TrackEventKind::Meta(MetaMessage::Lyric(b)) => format!("Lyric {}", text(b)),
+                TrackEventKind::Meta(MetaMessage::TrackName(b)) => format!("TrackName {}", text(b)),
+                TrackEventKind::Meta(MetaMessage::Tempo(us)) => format!("Tempo {us}"),
+                TrackEventKind::Meta(MetaMessage::TimeSignature(n, d, c, b)) => {
+                    format!("TimeSignature {n}/{} clocks{c} 32nds{b}", 1u32 << d)
+                }
+                TrackEventKind::Meta(MetaMessage::EndOfTrack) => "EndOfTrack".to_string(),
+                other => format!("{other:?}"),
+            };
+            writeln!(out, "{tick:>6} t{t} {desc}").expect("String への書き込み");
+        }
+    }
+    out
+}

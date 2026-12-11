@@ -10,6 +10,7 @@ mod musicxml;
 mod notes;
 mod quantize;
 mod score;
+mod smf;
 mod text;
 
 use std::collections::BTreeMap;
@@ -25,6 +26,7 @@ pub use json::{JsonExporter, JsonOptions};
 pub use musicxml::{HoldStyle, MusicXmlExporter, MusicXmlOptions};
 pub use notes::{JapaneseScript, UnsungNotes};
 pub use score::{AlignedNote, AlignedScore, NoteLyric, ScoreWarning, ScoreWarningCode, Syllabic};
+pub use smf::{SmfEncoding, SmfHoldStyle, SmfLyricsExporter, SmfLyricsOptions};
 pub use text::TextExporter;
 
 /// 書き出しのエラー。
@@ -126,13 +128,14 @@ impl ExporterRegistry {
         Self::default()
     }
 
-    /// json、csv、text、musicxml を登録した登録簿。
+    /// json、csv、text、musicxml、smf-lyrics を登録した登録簿。
     pub fn with_builtin() -> Self {
         let mut r = Self::new();
         r.register(Box::new(JsonExporter));
         r.register(Box::new(CsvExporter));
         r.register(Box::new(TextExporter));
         r.register(Box::new(MusicXmlExporter));
+        r.register(Box::new(SmfLyricsExporter));
         r
     }
 
@@ -303,7 +306,7 @@ mod tests {
             .into_iter()
             .map(|i| i.id)
             .collect();
-        assert_eq!(ids, vec!["csv", "json", "musicxml", "text"]);
+        assert_eq!(ids, vec!["csv", "json", "musicxml", "smf-lyrics", "text"]);
     }
 
     #[test]

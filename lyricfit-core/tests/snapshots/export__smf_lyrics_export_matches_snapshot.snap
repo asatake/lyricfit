@@ -1,0 +1,43 @@
+---
+source: lyricfit-core/tests/export.rs
+expression: "common::dump_smf(&sink.files[0].1)"
+---
+format=Parallel ppq=480
+     0 t0 Tempo 500000
+     0 t0 TimeSignature 4/4 clocks24 32nds8
+     0 t0 EndOfTrack
+     0 t1 Lyric "あ"
+     0 t1 NoteOn ch0 key60 vel100
+   240 t1 NoteOff ch0 key60 vel0
+   240 t1 Lyric "め"
+   240 t1 NoteOn ch0 key62 vel100
+   480 t1 NoteOff ch0 key62 vel0
+   480 t1 Lyric "を"
+   480 t1 NoteOn ch0 key64 vel100
+   720 t1 NoteOff ch0 key64 vel0
+   720 t1 Lyric "わ"
+   720 t1 NoteOn ch0 key62 vel100
+   960 t1 NoteOff ch0 key62 vel0
+   960 t1 Lyric "た"
+   960 t1 NoteOn ch0 key64 vel100
+  1200 t1 NoteOff ch0 key64 vel0
+  1200 t1 Lyric "す"
+  1200 t1 NoteOn ch0 key65 vel100
+  1440 t1 NoteOff ch0 key65 vel0
+  2400 t1 Lyric "Twin"
+  2400 t1 NoteOn ch0 key60 vel100
+  2880 t1 NoteOff ch0 key60 vel0
+  2880 t1 Lyric "kle"
+  2880 t1 NoteOn ch0 key60 vel100
+  3360 t1 NoteOff ch0 key60 vel0
+  3360 t1 Lyric "twin"
+  3360 t1 NoteOn ch0 key67 vel100
+  3840 t1 NoteOff ch0 key67 vel0
+  3840 t1 Lyric "kle"
+  3840 t1 NoteOn ch0 key67 vel100
+  4320 t1 NoteOff ch0 key67 vel0
+  5280 t1 NoteOn ch0 key69 vel100
+  5760 t1 NoteOff ch0 key69 vel0
+  5760 t1 NoteOn ch0 key69 vel100
+  6240 t1 NoteOff ch0 key69 vel0
+  6240 t1 EndOfTrack

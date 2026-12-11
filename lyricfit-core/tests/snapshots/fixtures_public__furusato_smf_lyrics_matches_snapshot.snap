@@ -1,0 +1,144 @@
+---
+source: lyricfit-core/tests/fixtures_public.rs
+expression: "smf_lyrics(&align(\"furusato\", Language::Ja, 4))"
+---
+format=Parallel ppq=480
+     0 t0 Tempo 750000
+     0 t0 TimeSignature 3/4 clocks24 32nds8
+     0 t0 EndOfTrack
+     0 t1 Lyric "う"
+     0 t1 NoteOn ch0 key67 vel100
+   480 t1 NoteOff ch0 key67 vel0
+   480 t1 Lyric "さ"
+   480 t1 NoteOn ch0 key67 vel100
+   960 t1 NoteOff ch0 key67 vel0
+   960 t1 Lyric "ぎ"
+   960 t1 NoteOn ch0 key67 vel100
+  1440 t1 NoteOff ch0 key67 vel0
+  1440 t1 Lyric "お"
+  1440 t1 NoteOn ch0 key69 vel100
+  2160 t1 NoteOff ch0 key69 vel0
+  2160 t1 Lyric "い"
+  2160 t1 NoteOn ch0 key71 vel100
+  2400 t1 NoteOff ch0 key71 vel0
+  2400 t1 Lyric "し"
+  2400 t1 NoteOn ch0 key69 vel100
+  2880 t1 NoteOff ch0 key69 vel0
+  2880 t1 Lyric "か"
+  2880 t1 NoteOn ch0 key71 vel100
+  3360 t1 NoteOff ch0 key71 vel0
+  3360 t1 Lyric "の"
+  3360 t1 NoteOn ch0 key71 vel100
+  3840 t1 NoteOff ch0 key71 vel0
+  3840 t1 Lyric "や"
+  3840 t1 NoteOn ch0 key72 vel100
+  4320 t1 NoteOff ch0 key72 vel0
+  4320 t1 Lyric "ま"
+  4320 t1 NoteOn ch0 key74 vel100
+  5280 t1 NoteOff ch0 key74 vel0
+  5760 t1 Lyric "こ"
+  5760 t1 NoteOn ch0 key72 vel100
+  6240 t1 NoteOff ch0 key72 vel0
+  6240 t1 Lyric "ぶ"
+  6240 t1 NoteOn ch0 key74 vel100
+  6720 t1 NoteOff ch0 key74 vel0
+  6720 t1 Lyric "な"
+  6720 t1 NoteOn ch0 key76 vel100
+  7200 t1 NoteOff ch0 key76 vel0
+  7200 t1 Lyric "つ"
+  7200 t1 NoteOn ch0 key71 vel100
+  7920 t1 NoteOff ch0 key71 vel0
+  7920 t1 Lyric "り"
+  7920 t1 NoteOn ch0 key72 vel100
+  8160 t1 NoteOff ch0 key72 vel0
+  8160 t1 Lyric "し"
+  8160 t1 NoteOn ch0 key71 vel100
+  8640 t1 NoteOff ch0 key71 vel0
+  8640 t1 Lyric "か"
+  8640 t1 NoteOn ch0 key69 vel100
+  9120 t1 NoteOff ch0 key69 vel0
+  9120 t1 Lyric "の"
+  9120 t1 NoteOn ch0 key69 vel100
+  9600 t1 NoteOff ch0 key69 vel0
+  9600 t1 Lyric "か"
+  9600 t1 NoteOn ch0 key66 vel100
+ 10080 t1 NoteOff ch0 key66 vel0
+ 10080 t1 Lyric "わ"
+ 10080 t1 NoteOn ch0 key67 vel100
+ 11040 t1 NoteOff ch0 key67 vel0
+ 11520 t1 Lyric "ゆ"
+ 11520 t1 NoteOn ch0 key69 vel100
+ 11760 t1 NoteOff ch0 key69 vel0
+ 11760 t1 Lyric "-"
+ 11760 t1 NoteOn ch0 key67 vel100
+ 12000 t1 NoteOff ch0 key67 vel0
+ 12000 t1 Lyric "め"
+ 12000 t1 NoteOn ch0 key69 vel100
+ 12480 t1 NoteOff ch0 key69 vel0
+ 12480 t1 Lyric "わ"
+ 12480 t1 NoteOn ch0 key62 vel100
+ 12960 t1 NoteOff ch0 key62 vel0
+ 12960 t1 Lyric "い"
+ 12960 t1 NoteOn ch0 key67 vel100
+ 13200 t1 NoteOff ch0 key67 vel0
+ 13200 t1 Lyric "-"
+ 13200 t1 NoteOn ch0 key69 vel100
+ 13440 t1 NoteOff ch0 key69 vel0
+ 13440 t1 Lyric "ま"
+ 13440 t1 NoteOn ch0 key71 vel100
+ 13920 t1 NoteOff ch0 key71 vel0
+ 13920 t1 Lyric "も"
+ 13920 t1 NoteOn ch0 key71 vel100
+ 14400 t1 NoteOff ch0 key71 vel0
+ 14400 t1 Lyric "-"
+ 14400 t1 NoteOn ch0 key72 vel100
+ 14640 t1 NoteOff ch0 key72 vel0
+ 14640 t1 Lyric "-"
+ 14640 t1 NoteOn ch0 key71 vel100
+ 14880 t1 NoteOff ch0 key71 vel0
+ 14880 t1 Lyric "め"
+ 14880 t1 NoteOn ch0 key72 vel100
+ 15600 t1 NoteOff ch0 key72 vel0
+ 15600 t1 Lyric "ぐ"
+ 15600 t1 NoteOn ch0 key76 vel100
+ 15840 t1 NoteOff ch0 key76 vel0
+ 15840 t1 Lyric "り"
+ 15840 t1 NoteOn ch0 key74 vel100
+ 16080 t1 NoteOff ch0 key74 vel0
+ 16080 t1 Lyric "-"
+ 16080 t1 NoteOn ch0 key72 vel100
+ 16320 t1 NoteOff ch0 key72 vel0
+ 16320 t1 Lyric "て"
+ 16320 t1 NoteOn ch0 key71 vel100
+ 16800 t1 NoteOff ch0 key71 vel0
+ 17280 t1 Lyric "わ"
+ 17280 t1 NoteOn ch0 key74 vel100
+ 17760 t1 NoteOff ch0 key74 vel0
+ 17760 t1 Lyric "す"
+ 17760 t1 NoteOn ch0 key74 vel100
+ 18240 t1 NoteOff ch0 key74 vel0
+ 18240 t1 Lyric "れ"
+ 18240 t1 NoteOn ch0 key74 vel100
+ 18720 t1 NoteOff ch0 key74 vel0
+ 18720 t1 Lyric "が"
+ 18720 t1 NoteOn ch0 key67 vel100
+ 19440 t1 NoteOff ch0 key67 vel0
+ 19440 t1 Lyric "た"
+ 19440 t1 NoteOn ch0 key69 vel100
+ 19680 t1 NoteOff ch0 key69 vel0
+ 19680 t1 Lyric "き"
+ 19680 t1 NoteOn ch0 key71 vel100
+ 20160 t1 NoteOff ch0 key71 vel0
+ 20160 t1 Lyric "ふ"
+ 20160 t1 NoteOn ch0 key72 vel100
+ 20640 t1 NoteOff ch0 key72 vel0
+ 20640 t1 Lyric "る"
+ 20640 t1 NoteOn ch0 key72 vel100
+ 21120 t1 NoteOff ch0 key72 vel0
+ 21120 t1 Lyric "さ"
+ 21120 t1 NoteOn ch0 key69 vel100
+ 21600 t1 NoteOff ch0 key69 vel0
+ 21600 t1 Lyric "と"
+ 21600 t1 NoteOn ch0 key67 vel100
+ 22560 t1 NoteOff ch0 key67 vel0
+ 22560 t1 EndOfTrack

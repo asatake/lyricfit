@@ -1,0 +1,135 @@
+---
+source: lyricfit-core/tests/fixtures_public.rs
+expression: "smf_lyrics(&align(\"twinkle\", Language::En, 3))"
+---
+format=Parallel ppq=480
+     0 t0 Tempo 600000
+     0 t0 TimeSignature 4/4 clocks24 32nds8
+     0 t0 EndOfTrack
+     0 t1 Lyric "Twin"
+     0 t1 NoteOn ch0 key60 vel100
+   480 t1 NoteOff ch0 key60 vel0
+   480 t1 Lyric "kle"
+   480 t1 NoteOn ch0 key60 vel100
+   960 t1 NoteOff ch0 key60 vel0
+   960 t1 Lyric "twin"
+   960 t1 NoteOn ch0 key67 vel100
+  1440 t1 NoteOff ch0 key67 vel0
+  1440 t1 Lyric "kle"
+  1440 t1 NoteOn ch0 key67 vel100
+  1920 t1 NoteOff ch0 key67 vel0
+  1920 t1 Lyric "lit"
+  1920 t1 NoteOn ch0 key69 vel100
+  2400 t1 NoteOff ch0 key69 vel0
+  2400 t1 Lyric "tle"
+  2400 t1 NoteOn ch0 key69 vel100
+  2880 t1 NoteOff ch0 key69 vel0
+  2880 t1 Lyric "star"
+  2880 t1 NoteOn ch0 key67 vel100
+  3840 t1 NoteOff ch0 key67 vel0
+  3840 t1 Lyric "How"
+  3840 t1 NoteOn ch0 key65 vel100
+  4320 t1 NoteOff ch0 key65 vel0
+  4320 t1 Lyric "I"
+  4320 t1 NoteOn ch0 key65 vel100
+  4800 t1 NoteOff ch0 key65 vel0
+  4800 t1 Lyric "won"
+  4800 t1 NoteOn ch0 key64 vel100
+  5280 t1 NoteOff ch0 key64 vel0
+  5280 t1 Lyric "der"
+  5280 t1 NoteOn ch0 key64 vel100
+  5760 t1 NoteOff ch0 key64 vel0
+  5760 t1 Lyric "what"
+  5760 t1 NoteOn ch0 key62 vel100
+  6240 t1 NoteOff ch0 key62 vel0
+  6240 t1 Lyric "you"
+  6240 t1 NoteOn ch0 key62 vel100
+  6720 t1 NoteOff ch0 key62 vel0
+  6720 t1 Lyric "are"
+  6720 t1 NoteOn ch0 key60 vel100
+  7680 t1 NoteOff ch0 key60 vel0
+  7680 t1 Lyric "Up"
+  7680 t1 NoteOn ch0 key67 vel100
+  8160 t1 NoteOff ch0 key67 vel0
+  8160 t1 Lyric "a"
+  8160 t1 NoteOn ch0 key67 vel100
+  8640 t1 NoteOff ch0 key67 vel0
+  8640 t1 Lyric "bove"
+  8640 t1 NoteOn ch0 key65 vel100
+  9120 t1 NoteOff ch0 key65 vel0
+  9120 t1 Lyric "the"
+  9120 t1 NoteOn ch0 key65 vel100
+  9600 t1 NoteOff ch0 key65 vel0
+  9600 t1 Lyric "world"
+  9600 t1 NoteOn ch0 key64 vel100
+ 10080 t1 NoteOff ch0 key64 vel0
+ 10080 t1 Lyric "so"
+ 10080 t1 NoteOn ch0 key64 vel100
+ 10560 t1 NoteOff ch0 key64 vel0
+ 10560 t1 Lyric "high"
+ 10560 t1 NoteOn ch0 key62 vel100
+ 11520 t1 NoteOff ch0 key62 vel0
+ 11520 t1 Lyric "Like"
+ 11520 t1 NoteOn ch0 key67 vel100
+ 12000 t1 NoteOff ch0 key67 vel0
+ 12000 t1 Lyric "a"
+ 12000 t1 NoteOn ch0 key67 vel100
+ 12480 t1 NoteOff ch0 key67 vel0
+ 12480 t1 Lyric "dia"
+ 12480 t1 NoteOn ch0 key65 vel100
+ 12960 t1 NoteOff ch0 key65 vel0
+ 12960 t1 Lyric "mond"
+ 12960 t1 NoteOn ch0 key65 vel100
+ 13440 t1 NoteOff ch0 key65 vel0
+ 13440 t1 Lyric "in"
+ 13440 t1 NoteOn ch0 key64 vel100
+ 13920 t1 NoteOff ch0 key64 vel0
+ 13920 t1 Lyric "the"
+ 13920 t1 NoteOn ch0 key64 vel100
+ 14400 t1 NoteOff ch0 key64 vel0
+ 14400 t1 Lyric "sky"
+ 14400 t1 NoteOn ch0 key62 vel100
+ 15360 t1 NoteOff ch0 key62 vel0
+ 15360 t1 Lyric "Twin"
+ 15360 t1 NoteOn ch0 key60 vel100
+ 15840 t1 NoteOff ch0 key60 vel0
+ 15840 t1 Lyric "kle"
+ 15840 t1 NoteOn ch0 key60 vel100
+ 16320 t1 NoteOff ch0 key60 vel0
+ 16320 t1 Lyric "twin"
+ 16320 t1 NoteOn ch0 key67 vel100
+ 16800 t1 NoteOff ch0 key67 vel0
+ 16800 t1 Lyric "kle"
+ 16800 t1 NoteOn ch0 key67 vel100
+ 17280 t1 NoteOff ch0 key67 vel0
+ 17280 t1 Lyric "lit"
+ 17280 t1 NoteOn ch0 key69 vel100
+ 17760 t1 NoteOff ch0 key69 vel0
+ 17760 t1 Lyric "tle"
+ 17760 t1 NoteOn ch0 key69 vel100
+ 18240 t1 NoteOff ch0 key69 vel0
+ 18240 t1 Lyric "star"
+ 18240 t1 NoteOn ch0 key67 vel100
+ 19200 t1 NoteOff ch0 key67 vel0
+ 19200 t1 Lyric "How"
+ 19200 t1 NoteOn ch0 key65 vel100
+ 19680 t1 NoteOff ch0 key65 vel0
+ 19680 t1 Lyric "I"
+ 19680 t1 NoteOn ch0 key65 vel100
+ 20160 t1 NoteOff ch0 key65 vel0
+ 20160 t1 Lyric "won"
+ 20160 t1 NoteOn ch0 key64 vel100
+ 20640 t1 NoteOff ch0 key64 vel0
+ 20640 t1 Lyric "der"
+ 20640 t1 NoteOn ch0 key64 vel100
+ 21120 t1 NoteOff ch0 key64 vel0
+ 21120 t1 Lyric "what"
+ 21120 t1 NoteOn ch0 key62 vel100
+ 21600 t1 NoteOff ch0 key62 vel0
+ 21600 t1 Lyric "you"
+ 21600 t1 NoteOn ch0 key62 vel100
+ 22080 t1 NoteOff ch0 key62 vel0
+ 22080 t1 Lyric "are"
+ 22080 t1 NoteOn ch0 key60 vel100
+ 23040 t1 NoteOff ch0 key60 vel0
+ 23040 t1 EndOfTrack
