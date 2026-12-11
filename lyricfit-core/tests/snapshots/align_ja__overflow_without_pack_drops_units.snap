@@ -166,6 +166,15 @@ expression: r
         0,
         2
       ],
+      "fit": {
+        "notes": 4,
+        "units": 6,
+        "held": 0,
+        "packed": 0,
+        "split": 0,
+        "unused": 0,
+        "dropped": 2
+      },
       "cost": 16.0,
       "cost_breakdown": {
         "pack_special": 0.0,

@@ -228,7 +228,7 @@ fn warnings_of(result: &CheckResult) -> Vec<ScoreWarning> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::align::{CostBreakdown, Severity, Violation};
+    use crate::align::{CostBreakdown, LineFit, Severity, Violation};
     use crate::lang::{IndexRange, LyricLine, SungUnit, UnitKind, Word, WordClass};
     use crate::melody::{BeatStrength, Capacity, Phrase, TrackInfo};
 
@@ -353,6 +353,7 @@ mod tests {
             analysis,
             segments,
             dropped_units: vec![],
+            fit: LineFit::default(),
             cost: 0.0,
             cost_breakdown: CostBreakdown::default(),
         }

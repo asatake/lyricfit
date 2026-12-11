@@ -138,6 +138,25 @@ pub struct Segment {
     pub surface: String,
 }
 
+/// 1 行の音符とモーラの対応の内訳。1 音符に 1 モーラでない行を、数え直さずに見分けるための集計。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct LineFit {
+    /// フレーズの音符数
+    pub notes: u32,
+    /// 行の歌う単位（モーラ・音節）の数
+    pub units: u32,
+    /// 前の音を伸ばして歌った音符の数
+    pub held: u32,
+    /// 1 音符に 2 単位を詰めた音符の数（撥音・促音・長音を含む自然な詰め込みは数えない）
+    pub packed: u32,
+    /// 1 音符を 2 つに割って 2 単位を乗せた音符の数
+    pub split: u32,
+    /// 歌わずに休んだ音符の数
+    pub unused: u32,
+    /// 音符が足りず乗らなかった単位の数
+    pub dropped: u32,
+}
+
 /// 1 行の結果。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct LineResult {
@@ -146,6 +165,7 @@ pub struct LineResult {
     pub segments: Vec<Segment>,
     /// 音符が足りず、乗らなかったモーラの番号
     pub dropped_units: Vec<u32>,
+    pub fit: LineFit,
     pub cost: f64,
     pub cost_breakdown: CostBreakdown,
 }
@@ -213,7 +233,20 @@ pub fn check_lyrics(
 fn build_line(phrase: &Phrase, analysis: LyricLine, path: &Path) -> LineResult {
     let mut segments = Vec::new();
     let mut dropped_units = Vec::new();
+    let mut fit = LineFit {
+        notes: u32::try_from(phrase.notes.len()).unwrap_or(u32::MAX),
+        units: u32::try_from(analysis.units.len()).unwrap_or(u32::MAX),
+        ..LineFit::default()
+    };
     for step in &path.steps {
+        match step.kind {
+            Kind::Hold => fit.held += 1,
+            Kind::Pack => fit.packed += 1,
+            Kind::Split => fit.split += 1,
+            Kind::Rest => fit.unused += 1,
+            Kind::Drop => fit.dropped += 1,
+            Kind::Sing | Kind::PackSpecial => {}
+        }
         if step.kind == Kind::Drop {
             dropped_units.push(step.unit as u32);
             continue;
@@ -270,6 +303,7 @@ fn build_line(phrase: &Phrase, analysis: LyricLine, path: &Path) -> LineResult {
         analysis,
         segments,
         dropped_units,
+        fit,
         cost: path.cost.total(),
         cost_breakdown: path.cost.clone(),
     }
@@ -399,6 +433,126 @@ mod tests {
         let r = check(mk(), line, &strict);
         assert_eq!(codes(&r), vec![ViolationCode::MoraOverflow]);
         assert_eq!(r.lines[0].dropped_units.len(), 1);
+    }
+
+    fn fit_of(r: &CheckResult) -> LineFit {
+        r.lines[0].fit.clone()
+    }
+
+    #[test]
+    fn exact_fit_has_only_notes_and_units() {
+        let notes: Vec<_> = (0..3).map(|i| note(i, Weak, 60)).collect();
+        let r = check(
+            phrase_of(notes),
+            plain_line(&["ア", "イ", "ウ"]),
+            &AlignOptions::default(),
+        );
+        let fit = LineFit {
+            notes: 3,
+            units: 3,
+            ..LineFit::default()
+        };
+        assert_eq!(fit_of(&r), fit);
+    }
+
+    #[test]
+    fn hold_is_counted_in_fit() {
+        let mut notes: Vec<_> = (0..2).map(|i| note(i, Weak, 60)).collect();
+        notes[1].melisma_candidate = true;
+        let r = check(
+            phrase_of(notes),
+            plain_line(&["ア"]),
+            &AlignOptions::default(),
+        );
+        let fit = LineFit {
+            notes: 2,
+            units: 1,
+            held: 1,
+            ..LineFit::default()
+        };
+        assert_eq!(fit_of(&r), fit);
+    }
+
+    #[test]
+    fn pack_is_counted_in_fit() {
+        let mut notes: Vec<_> = (0..2).map(|i| note(i, Weak, 60)).collect();
+        notes[0].two_mora = true;
+        let r = check(
+            phrase_of(notes),
+            plain_line(&["ア", "イ", "ウ"]),
+            &AlignOptions::default(),
+        );
+        let fit = LineFit {
+            notes: 2,
+            units: 3,
+            packed: 1,
+            ..LineFit::default()
+        };
+        assert_eq!(fit_of(&r), fit);
+    }
+
+    #[test]
+    fn special_mora_pack_is_not_counted_as_packed() {
+        use crate::lang::UnitKind::Hatsuon;
+        let line = line_of(
+            &[("缶", Content, &[("カ", Normal), ("ン", Hatsuon)][..])],
+            &[(0, 1, 0)],
+        );
+        let mut notes = vec![note(0, Weak, 60)];
+        notes[0].two_mora = true;
+        let r = check(phrase_of(notes), line, &AlignOptions::default());
+        let fit = LineFit {
+            notes: 1,
+            units: 2,
+            ..LineFit::default()
+        };
+        assert_eq!(fit_of(&r), fit);
+    }
+
+    #[test]
+    fn split_is_counted_in_fit() {
+        let mut notes: Vec<_> = (0..2).map(|i| note(i, Weak, 60)).collect();
+        notes[0].two_mora = true;
+        let opts = AlignOptions {
+            allow_pack: false,
+            allow_split: true,
+            ..AlignOptions::default()
+        };
+        let r = check(phrase_of(notes), plain_line(&["ア", "イ", "ウ"]), &opts);
+        let fit = LineFit {
+            notes: 2,
+            units: 3,
+            split: 1,
+            ..LineFit::default()
+        };
+        assert_eq!(fit_of(&r), fit);
+    }
+
+    #[test]
+    fn overflow_is_counted_as_dropped() {
+        let notes: Vec<_> = (0..2).map(|i| note(i, Weak, 60)).collect();
+        let r = check(
+            phrase_of(notes),
+            plain_line(&["ア", "イ", "ウ"]),
+            &AlignOptions::default(),
+        );
+        assert_eq!(fit_of(&r).dropped as usize, r.lines[0].dropped_units.len());
+        assert_eq!(fit_of(&r).dropped, 1);
+    }
+
+    #[test]
+    fn underflow_counts_match_segments() {
+        let notes: Vec<_> = (0..3).map(|i| note(i, Weak, 60)).collect();
+        let r = check(
+            phrase_of(notes),
+            plain_line(&["ア"]),
+            &AlignOptions::default(),
+        );
+        let count = |k| r.lines[0].segments.iter().filter(|s| s.kind == k).count() as u32;
+        let fit = fit_of(&r);
+        assert_eq!(fit.held, count(SegmentKind::Hold));
+        assert_eq!(fit.unused, count(SegmentKind::Rest));
+        assert_eq!(fit.held + fit.unused, 2);
     }
 
     #[test]
