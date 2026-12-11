@@ -499,7 +499,25 @@ plugin/
 
 ### フェーズ 8: 配布
 
-- OS ごとのビルド、配布方法（GitHub Releases、デスクトップ向けの導入形式）を決める。
+- 目標: 利用者が `/plugin marketplace add <owner>/<repo>` と `/plugin install lyricfit@<marketplace>` だけで使えるようにする。Rust などの開発環境は要らない。
+- OS ごとのバイナリ（macOS arm64・x86_64、Linux x86_64、Windows x86_64）を CI でビルドし、GitHub Releases に zip で置く。
+- マーケットプレイスでのプラグインの取得元は `archive`（HTTPS の zip、`sha256` で固定）にする。git リポジトリにはバイナリを置かない（Git LFS は使えず、1 版で約 230 MB が履歴に残るため）。
+- zip の作り方は次のどちらか。Windows に対応する時期を見て決める。
+  - 案 A: OS ごとに別のプラグイン（`lyricfit-macos` など）を同じマーケットプレイスに並べ、各 zip にはその OS のバイナリだけを入れる。`.mcp.json` に OS ごとの実行ファイル名（Windows は `.exe`）を書ける。利用者は自分の OS のプラグインを選ぶ。
+  - 案 B: 1 つのプラグインの zip に全 OS のバイナリを入れ、起動スクリプトが OS と CPU を見て選ぶ。利用者は選ばなくてよい。起動スクリプトは `sh` なので、Windows では別の手段が要る。
+- バイナリは、プラグインのトップレベルの `bin/` ではなく、別のディレクトリ（`server/` など）に置く。トップレベルの `bin/` は Bash ツールの PATH に足され、claude.ai と Cowork ではそのプラグインがインストールされず、組織への同期でも拒否されるため。
+- 採らない方法:
+  - 初回起動時にバイナリをダウンロードする。実行時にネットワークへ出ない原則（設計原則 2）に反する。`SessionStart` hook で取得しても、MCP サーバーの起動を hook の完了まで待たせる仕組みが文書に無い。
+  - npm（npx）や PyPI（uvx）のパッケージにする。利用者の環境に Node や uv が要る。
+- Claude Code のプラグインの仕組みで確かめたこと（2026-12-11 時点の文書）:
+  - プラグインの取得元は、マーケットプレイス内の相対パス、`github`、`url`（git）、`git-subdir`、`npm`、`archive`、`command`。インストール時にスクリプトを実行する仕組みは無い（`npm` の取得元でも install scripts は走らない）。
+  - OS や CPU によって、プラグインの中身や MCP の設定を切り替える仕組みは無い。
+  - git の取得元では、Git LFS の実体は取得されず、ポインタのファイルが届く。
+  - `archive` の上限は、ダウンロード 256 MiB、展開後の 1 ファイル 512 MiB、合計 1 GiB。
+  - インストールしたプラグインは `~/.claude/plugins/cache/` に版ごとに複製され、`${CLAUDE_PLUGIN_ROOT}` は版が変わると変わる。版をまたいで残す場所は `${CLAUDE_PLUGIN_DATA}`。
+  - プラグインの MCP サーバーは、プラグインを有効にすると個別の承認なしで起動する。インストール時には「プラグインはコードを実行できる」という警告が出る。
+  - 文書: https://code.claude.com/docs/en/plugins/marketplace-reference 、https://code.claude.com/docs/en/plugins/host-marketplace 、https://code.claude.com/docs/en/plugins/loading 、https://code.claude.com/docs/en/plugins/manifest-reference 、https://code.claude.com/docs/en/plugins/components 、https://code.claude.com/docs/en/plugins/security
+- 未確定の点（macOS の Gatekeeper、Windows での起動、ライセンス、プロダクト名）は 9 章に置く。
 
 ## 8. 評価の方針
 
@@ -540,7 +558,9 @@ plugin/
 - 必須フレーズは表記でだけ照合する。かな書きと漢字書きの違い（「君」と「きみ」）は見つからない扱いになる。
 - Claude Code から接続しての動作確認（フェーズ 5 の完了条件）は、利用者が README の手順で行う。自動のテストは、stdio でバイナリを起動して JSON-RPC で 4 つのツールを呼ぶところまで。
 - 非エンジニア向けの導入方法（ワンクリック導入の形式）の仕様確認。
-- プラグインのバイナリの置き方。いまは利用者がビルドして `plugin/bin/` にコピーする。配布（フェーズ 8）で、OS ごとのバイナリの同梱か、取得の方法を決める。
+- プラグインのバイナリの配り方。いまは利用者がビルドして `plugin/bin/` にコピーする。配布では `archive` の zip で配る（フェーズ 8）。案 A（OS ごとのプラグイン）と案 B（起動スクリプトで選ぶ）のどちらにするかは未定。`archive` の取得元と起動スクリプトが実際に動くかは、まだ試していない。
+- macOS の Gatekeeper。署名していないバイナリを、プラグインの zip から展開して起動したときに止められるか（quarantine 属性が付くか）、Apple の署名と公証が要るかは、Claude Code の文書に無い。実機で確かめる。
+- Windows での MCP サーバーの起動。`.mcp.json` の `command` に `.exe` を付ける必要があるかは、文書に無い。
 - プラグインの MCP サーバーの作業ディレクトリは、Claude Code の文書に書かれていない。skill は絶対パスで渡す前提にしている。
 - README の `claude mcp add` で登録したサーバーと、プラグインのサーバーは別物として並ぶ（同じツールが 2 組見える）。どちらか一方にする運用で、いまは対処していない。
 - ライセンス。リポジトリにも `plugin.json` にも、まだライセンスが無い。`claude plugin validate` は、プラグインディレクトリへの提出には LICENSE が要ると警告する。配布前に決める。
