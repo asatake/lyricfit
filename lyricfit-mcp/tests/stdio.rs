@@ -201,6 +201,10 @@ fn tools_work_end_to_end_over_stdio() {
         Some(2),
         "{analyzed}"
     );
+    assert!(
+        analyzed["structuredContent"]["phrases"][0]["groups"].is_array(),
+        "{analyzed}"
+    );
 
     let lines = json!([
         { "phrase": 0, "text": "あめをわたす" },
@@ -215,6 +219,10 @@ fn tools_work_end_to_end_over_stdio() {
         }),
     );
     assert_eq!(checked["isError"], json!(false), "{checked}");
+    assert!(
+        checked["structuredContent"]["lines"][0]["fit"]["notes"].is_u64(),
+        "{checked}"
+    );
     let violations = checked["structuredContent"]["violations"]
         .as_array()
         .expect("violations");

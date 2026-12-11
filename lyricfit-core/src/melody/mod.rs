@@ -137,6 +137,10 @@ pub struct Phrase {
     pub start_tick: u64,
     pub end_tick: u64,
     pub notes: Vec<Note>,
+    /// 休符で区切った音符のまとまりごとの音符数（例: `[2, 2, 5, 3, 5]`）。合計は `notes.len()` と一致する。
+    /// 区切りは `phrase.group_rest_quarters` 以上の休符。歌詞の語をまとまりごとに置く目安になる
+    #[serde(default)]
+    pub groups: Vec<u32>,
     pub capacity: Capacity,
 }
 

@@ -187,6 +187,15 @@ expression: r
         }
       ],
       "dropped_units": [],
+      "fit": {
+        "notes": 6,
+        "units": 6,
+        "held": 0,
+        "packed": 0,
+        "split": 0,
+        "unused": 0,
+        "dropped": 0
+      },
       "cost": 0.0,
       "cost_breakdown": {
         "pack_special": 0.0,

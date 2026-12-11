@@ -31,6 +31,7 @@ pub(crate) fn phrase_of(notes: Vec<Note>) -> Phrase {
         start_tick: 0,
         end_tick: end,
         notes,
+        groups: vec![n],
         capacity: Capacity {
             min: n,
             typical: n,
