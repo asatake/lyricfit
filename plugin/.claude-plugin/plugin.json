@@ -5,6 +5,7 @@
   "author": {
     "name": "asatake"
   },
+  "license": "MIT OR Apache-2.0",
   "network": {
     "hosts": []
   }

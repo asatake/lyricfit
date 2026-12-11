@@ -68,3 +68,12 @@ cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
+
+## ライセンス
+
+MIT と Apache-2.0 のデュアルライセンス（`MIT OR Apache-2.0`）。全文は [LICENSE-MIT](LICENSE-MIT) と [LICENSE-APACHE](LICENSE-APACHE)。
+
+埋め込んでいる辞書は、それぞれのライセンスに従う。
+
+- naist-jdic: [lyricfit-jdic/NOTICE.txt](lyricfit-jdic/NOTICE.txt)
+- CMUdict: [lyricfit-core/dict/cmudict/LICENSE](lyricfit-core/dict/cmudict/LICENSE)
