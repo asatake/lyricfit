@@ -16,6 +16,7 @@ Claude Code のプラグインとして入れる。Rust などの開発環境は
 ```
 
 - Windows では `lyricfit` の代わりに `lyricfit-windows@lyricfit` を入れる。
+- 使える場所: Claude Code の CLI と IDE 拡張、デスクトップアプリの Code タブのローカルのセッション。MCP サーバーを手元のパソコンで起動するため、チャット（claude.ai、デスクトップアプリのチャット）とクラウドのセッション（claude.ai/code、Code タブのクラウドの環境）では使えない。
 - 対応: macOS（Apple シリコン、Intel）、Linux（x86_64）、Windows（x86_64）。
 - 更新: `/plugin marketplace update lyricfit` の後に、`/plugin` から更新する。
 - Claude Code の中で `/lyricfit:write-lyrics /絶対パス/vocal.mid` と打つと、作詞を始める。
