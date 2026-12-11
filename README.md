@@ -39,7 +39,7 @@ claude --plugin-dir ./plugin
 
 - `plugin/bin/` はコミットしない。ビルドし直したら、コピーもし直す。
 - Claude Code の中で `/lyricfit:write-lyrics /絶対パス/vocal.mid` と打つと、作詞を始める。「この MIDI に歌詞を付けたい」と頼んでも呼ばれる。
-- skill は、聞き取り、フレーズの確認、意味のドラフト、フィット、`check_lyrics` での確認と書き直し（セクションごとに 3 回まで）、書き出しの順に進める。手順は `plugin/skills/write-lyrics/SKILL.md`。
+- skill は、聞き取り、フレーズの確認、イメージのメモ、フィット、`check_lyrics` での確認と書き直し（セクションごとに 3 回まで）、書き出しの順に進める。手順は `plugin/skills/write-lyrics/SKILL.md`。
 - 確認: Claude Code の中で `/mcp` に、プラグインの lyricfit のサーバーが出る。
 - 使ってみて歌いにくかった箇所は、`docs/usage-notes-template.md` を `fixtures/private/notes/` に写して書く（コミットしない）。
 
