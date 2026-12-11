@@ -538,8 +538,8 @@ plugin/
 - 対応: macOS arm64・x86_64、Linux x86_64、Windows x86_64。Linux は musl で静的にリンクし、glibc の版に縛られないようにする（速さは glibc 版と同じだった）。
 - マーケットプレイスでのプラグインの取得元は `archive`（HTTPS の zip、`sha256` で固定）にする。git リポジトリにはバイナリを置かない（Git LFS は使えず、1 版で約 230 MB が履歴に残るため）。
 - プラグインは 2 つ。マーケットプレイスの名前は `lyricfit`（`/.claude-plugin/marketplace.json`）。
-  - `lyricfit`: macOS と Linux 用。zip に 3 つのバイナリを入れ、`.mcp.json` は `sh ${CLAUDE_PLUGIN_ROOT}/server/run.sh` を起動する。`run.sh` が `uname` で OS と CPU を見て、`server/<OS>-<CPU>/lyricfit-mcp` を exec する。zip の展開で実行ビットが落ちていれば、`run.sh` が付け直す。zip は約 60 MB の見込み（Linux の 1 つで約 21 MB）。
-  - `lyricfit-windows`: Windows 用。`sh` が無い環境があるため、`.mcp.json`（`packaging/windows/.mcp.json`）が `server/lyricfit-mcp.exe` を直接起動する。
+  - `lyricfit`: macOS と Linux 用。zip に 3 つのバイナリを入れ、`.mcp.json` は `sh ${CLAUDE_PLUGIN_ROOT}/server/run.sh` を起動する。`run.sh` が `uname` で OS と CPU を見て、`server/<OS>-<CPU>/lyricfit-mcp` を exec する。zip の展開で実行ビットが落ちていれば、`run.sh` が付け直す。zip は約 61 MB。
+  - `lyricfit-windows`: Windows 用。`sh` が無い環境があるため、`.mcp.json`（`packaging/windows/.mcp.json`）が `server/lyricfit-mcp.exe` を直接起動する。zip は約 20 MB。
   - どちらも `plugin.json` の `name` は `lyricfit`。コンポーネントの名前空間は `plugin.json` の `name` で決まるため、ツール名（`mcp__plugin_lyricfit_lyricfit__*`）と skill（`/lyricfit:write-lyrics`）は同じになる。インストールと有効化の名前は、マーケットプレイスのエントリ名（`lyricfit-windows`）になる。
 - バイナリは、プラグインのトップレベルの `bin/` ではなく `server/` に置く。トップレベルの `bin/` は Bash ツールの PATH に足され、claude.ai と Cowork ではそのプラグインがインストールされず、組織への同期でも拒否されるため。
 - zip の中身: `plugin/` の `.claude-plugin/`、`.mcp.json`、`skills/`、`server/`、`LICENSE-MIT`、`LICENSE-APACHE`、`licenses/`（naist-jdic の `NOTICE.txt`、CMUdict の `LICENSE`、依存クレートのライセンス一覧 `THIRD_PARTY_LICENSES.html`）。プラグインのファイルは zip の最上位に置く。依存クレートの一覧は `cargo about`（`about.toml` の許可リスト、`about.hbs`）で作る。許可リストに無いライセンスの依存が増えると、リリースが止まる。
@@ -574,7 +574,7 @@ plugin/
 
 ## 9. 未確定事項とリスク
 
-- 辞書を埋め込むと、実行ファイルは release で約 48 MB になる（Linux で計測）。MCP サーバー（`lyricfit-mcp`）は、英語の辞書と rmcp を含めて約 58 MB。Windows・macOS でのビルドは未確認。
+- 辞書を埋め込むと、実行ファイルは release で約 48 MB になる（Linux で計測）。MCP サーバー（`lyricfit-mcp`）は、英語の辞書と rmcp を含めて約 58 MB。macOS（arm64、x86_64）と Linux（musl）は約 57 MB だった（CI、フェーズ 8）。
 - 拍の粒度。2 拍目・4 拍目と裏拍はすべて weak 扱いのため、2 拍目に強勢が乗るかどうかは区別できない。強勢の判定は strong と medium だけで行う。
 - 英語の発音は辞書の最初の発音だけを使う。別の発音は音節数の案内にとどまり、強勢や音素は使わない。
 - 英語の綴りの音節区切りは近似。辞書の全語で、断片が N 個で連結が表層に戻ることは確かめているが、区切り位置の正しさは保証しない。
@@ -604,7 +604,7 @@ plugin/
 - Claude Code から接続しての動作確認（フェーズ 5 の完了条件）は、利用者が README の手順で行う。自動のテストは、stdio でバイナリを起動して JSON-RPC で 4 つのツールを呼ぶところまで。
 - 非エンジニア向けの導入方法（ワンクリック導入の形式）の仕様確認。
 - `archive` の取得元から実際にインストールして動くかは、まだ試していない。展開した zip から `--plugin-dir` で読み込むところまでは確かめた。zip の展開で実行ビットが残るか（`run.sh` は落ちていても動く）、`${CLAUDE_PLUGIN_ROOT}` が `args` の中でも展開されるか（`--plugin-dir` では展開された）は、最初のリリースで確かめる。
-- macOS と Windows のビルドと起動は、CI で確かめるまで未確認。macOS の x86_64 は Intel のランナー（`macos-15-intel`）でビルドする。GitHub は macOS 15 のイメージの終了（2027 年秋）で Intel のランナーをやめる予定なので、その前に arm64 からのクロスビルドに移る。
+- macOS と Windows のビルドは CI で通り、各ランナーで `initialize` に応答した。Claude Code から使えるかは、各 OS の実機で確かめる。macOS の x86_64 は Intel のランナー（`macos-15-intel`）でビルドしている。GitHub は macOS 15 のイメージの終了（2027 年秋）で Intel のランナーをやめる予定なので、その前に arm64 からのクロスビルドに移る。
 - 同じマーケットプレイスに、`plugin.json` の `name` が同じプラグインを 2 つ並べてよいかは、文書に無い。両方を有効にすると、コンポーネントがぶつかる恐れがある。利用者が入れるのはどちらか一方の前提。
 - マーケットプレイスの名前（`lyricfit`）は仮称に従っている。プロダクト名を決めたら、マーケットプレイスとプラグインの名前も変える。利用者は入れ直しになる。
 - macOS の Gatekeeper。署名していないバイナリを、プラグインの zip から展開して起動したときに止められるか（quarantine 属性が付くか）、Apple の署名と公証が要るかは、Claude Code の文書に無い。実機で確かめる。
