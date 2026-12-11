@@ -7,6 +7,7 @@ mod csv;
 mod json;
 mod kana;
 mod musicxml;
+mod quantize;
 mod score;
 mod text;
 
