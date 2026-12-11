@@ -49,7 +49,7 @@ claude --plugin-dir ./plugin
 |---|---|
 | `analyze_melody` | SMF を解析し、フレーズ（音符、拍の強弱、入るモーラ数の目安）に分ける |
 | `check_lyrics` | 歌詞の行をフレーズの音符に整列し、違反（位置、理由コード、日本語のメッセージ）を返す。`must_include` で入れたい言葉も確かめる |
-| `list_export_formats` | 書き出せる形式（`json`、`csv`、`text`、`musicxml`）と、形式ごとのオプション |
+| `list_export_formats` | 書き出せる形式（`json`、`csv`、`text`、`musicxml`、`smf-lyrics`）と、形式ごとのオプション |
 | `export_alignment` | check_lyrics と同じ入力で整列し、指定の形式でファイルに書き出す。既存のファイルは `overwrite: true` でないと上書きしない |
 
 使い方の流れ:

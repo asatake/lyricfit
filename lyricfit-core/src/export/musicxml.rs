@@ -4,12 +4,14 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::align::SegmentKind;
 use crate::lang::Language;
 use crate::melody::{BarSpan, MeterMap};
 
-use super::kana::{RomajiState, to_hiragana, to_romaji};
-use super::quantize;
+use super::notes::{
+    self, JapaneseScript, ResolvedRoles, Role, UnsungNotes, check_snap_quarters,
+    omitted_empty_fragments, omitted_surface_and_phrase, resolve_roles, snap_score, unsupported,
+    validate,
+};
 use super::{
     AlignedScore, Capability, ExportError, ExportReport, ExportSink, ExportStatus, Exporter,
     ExporterInfo, ScoreWarning, Syllabic, lang_str, options_schema, parse_options,
@@ -20,19 +22,6 @@ use super::{
 const MAX_DIVISIONS: u64 = 16383;
 /// 書き出す小節数の上限。極端に離れた音符で、休符だけの巨大なファイルを作らないため。
 const MAX_MEASURES: usize = 10_000;
-
-/// 日本語の読みの書き方。
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum JapaneseScript {
-    /// ひらがな（既定）
-    #[default]
-    Hiragana,
-    /// カタカナ
-    Katakana,
-    /// ローマ字（小文字、ヘボン式寄り）
-    Romaji,
-}
 
 /// 音符を伸ばす（hold）箇所の歌詞の書き方。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -45,17 +34,6 @@ pub enum HoldStyle {
     Dash,
     /// 伸ばす音符に長音を書く（日本語は「ー」、英語は「-」）
     LongVowel,
-}
-
-/// 歌詞を載せない音符（歌詞の行で使わなかった音符）の扱い。
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum UnsungNotes {
-    /// 休符にする（既定）。歌詞の無い音符を「la」などで歌うソフトがあるため
-    #[default]
-    Rest,
-    /// 音高を残し、歌詞を付けない
-    Note,
 }
 
 /// musicxml 形式のオプション。
@@ -118,11 +96,7 @@ impl Exporter for MusicXmlExporter {
         sink: &mut dyn ExportSink,
     ) -> Result<ExportReport, ExportError> {
         let opts: MusicXmlOptions = parse_options(opts)?;
-        if !opts.snap_quarters.is_finite() || opts.snap_quarters < 0.0 {
-            return Err(ExportError::InvalidOptions(
-                "snap_quarters は 0 以上の有限な数で指定してください".to_string(),
-            ));
-        }
+        check_snap_quarters(opts.snap_quarters)?;
         let rendered = render(score, &opts)?;
         let file = sink.write_file("musicxml", rendered.xml.as_bytes())?;
         let omitted = omitted(
@@ -141,29 +115,9 @@ impl Exporter for MusicXmlExporter {
 
 /// MusicXML に出さない情報。入力にあるものだけを挙げる。
 fn omitted(score: &AlignedScore, words: &[String], fragments: usize) -> Vec<String> {
-    let mut out = Vec::new();
-    if score
-        .notes
-        .iter()
-        .any(|n| n.lyric.as_ref().is_some_and(|l| !l.surface.is_empty()))
-    {
-        out.push("表記".to_string());
-    }
-    if !score.notes.is_empty() {
-        out.push("フレーズ番号".to_string());
-    }
-    if fragments > 0 {
-        if words.is_empty() {
-            out.push("綴りが空の音節".to_string());
-        } else {
-            out.push(format!("綴りが空の音節（{}）", words.join("、")));
-        }
-    }
+    let mut out = omitted_surface_and_phrase(score);
+    out.extend(omitted_empty_fragments(words, fragments));
     out
-}
-
-fn unsupported<T>(msg: impl Into<String>) -> Result<T, ExportError> {
-    Err(ExportError::Unsupported(msg.into()))
 }
 
 struct Rendered {
@@ -175,7 +129,7 @@ struct Rendered {
 
 fn render(score: &AlignedScore, opts: &MusicXmlOptions) -> Result<Rendered, ExportError> {
     validate(score)?;
-    let snapped = snap_score(score, opts);
+    let snapped = snap_score(score, opts.snap_quarters);
     let score = &snapped;
     let end = validate(score)?;
     let bars = compute_bars(score, end)?;
@@ -191,61 +145,6 @@ fn render(score: &AlignedScore, opts: &MusicXmlOptions) -> Result<Rendered, Expo
 }
 
 // ---------------------------------------------------------------- 検証と小節
-
-/// 音符の境界を格子に吸着させた写しを返す。元の `score` は変えない。
-/// 吸着後の入力も `validate` を通すので、不正な結果は XML になる前にエラーになる。
-fn snap_score(score: &AlignedScore, opts: &MusicXmlOptions) -> AlignedScore {
-    let tol = quantize::quarters_to_ticks(opts.snap_quarters, score.ppq);
-    let spans: Vec<(u64, u64)> = score.notes.iter().map(|n| (n.tick, n.dur)).collect();
-    let snapped = quantize::snap_notes(&spans, score.ppq, tol);
-    let mut out = score.clone();
-    for (n, (tick, dur)) in out.notes.iter_mut().zip(snapped) {
-        n.tick = tick;
-        n.dur = dur;
-    }
-    out
-}
-
-/// 壊れた入力を弾き、最後の音符の終わりの tick を返す。
-fn validate(score: &AlignedScore) -> Result<u64, ExportError> {
-    if score.ppq == 0 {
-        return unsupported("ppq が 0 のため、tick を拍に直せません");
-    }
-    if score.notes.is_empty() {
-        return unsupported("音符が 1 つも無いため、書き出す内容がありません");
-    }
-    let mut cursor = 0u64;
-    for (i, n) in score.notes.iter().enumerate() {
-        if n.dur == 0 {
-            return unsupported(format!("{} 番目の音符の長さが 0 です", i + 1));
-        }
-        if n.pitch > 127 {
-            return unsupported(format!(
-                "{} 番目の音符の音高 {} が MIDI の範囲外です",
-                i + 1,
-                n.pitch
-            ));
-        }
-        if n.tick < cursor {
-            return unsupported(format!(
-                "{} 番目の音符が前の音符と重なっているか、順序が逆です",
-                i + 1
-            ));
-        }
-        let Some(next) = n.tick.checked_add(n.dur) else {
-            return unsupported(format!("{} 番目の音符の終わりが大きすぎます", i + 1));
-        };
-        cursor = next;
-    }
-    if score
-        .tempo
-        .iter()
-        .any(|t| !t.bpm.is_finite() || t.bpm <= 0.0)
-    {
-        return unsupported("テンポが正の有限な値ではありません");
-    }
-    Ok(cursor)
-}
 
 /// 拍子の格子だけで小節を区切る。`AlignedNote::bar` は吸着で次の小節に寄ることがあるため使わない。
 fn compute_bars(score: &AlignedScore, end: u64) -> Result<Vec<BarSpan>, ExportError> {
@@ -335,82 +234,31 @@ struct NoteSpec {
     lyric: Option<LyricSpec>,
 }
 
-#[derive(Debug)]
-enum Role {
-    Silent,
-    Text(TextSpec),
-    Hold(Language),
-}
-
 struct Resolved {
     notes: Vec<NoteSpec>,
     words: Vec<String>,
     fragments: usize,
 }
 
-fn resolve_lyrics(score: &AlignedScore, opts: &MusicXmlOptions) -> Resolved {
-    let mut roles: Vec<Role> = Vec::with_capacity(score.notes.len());
-    let mut rest_flags: Vec<bool> = Vec::with_capacity(score.notes.len());
-    let mut words: Vec<String> = Vec::new();
-    let mut fragments = 0usize;
-    let mut last_surface = "";
-    let mut romaji = RomajiState::default();
-    let mut prev_phrase = None;
-    // 伸ばしの `lang` は行の言語なので、日英混在の行では伸ばす元の語の言語と食い違う
-    let mut sung_lang: Option<Language> = None;
-
-    for n in &score.notes {
-        if prev_phrase != Some(n.phrase) {
-            romaji = RomajiState::default();
-            prev_phrase = Some(n.phrase);
-            sung_lang = None;
-        }
-        let Some(l) = &n.lyric else {
-            roles.push(Role::Silent);
-            rest_flags.push(false);
-            continue;
-        };
-        if !l.surface.is_empty() {
-            last_surface = &l.surface;
-        }
-        let (role, rest) = match l.kind {
-            SegmentKind::Rest => (Role::Silent, opts.unsung_notes == UnsungNotes::Rest),
-            SegmentKind::Hold => (Role::Hold(sung_lang.unwrap_or(l.lang)), false),
-            SegmentKind::Normal | SegmentKind::SplitContinuation if l.reading.is_empty() => {
-                fragments += 1;
-                if !last_surface.is_empty() && !words.iter().any(|w| w == last_surface) {
-                    words.push(last_surface.to_string());
-                }
-                // 語が閉じないと、前の音節が次の語につながってしまう
-                if matches!(l.syllabic, Some(Syllabic::End)) {
-                    close_open_word(&mut roles);
-                }
-                (Role::Hold(l.lang), false)
-            }
-            SegmentKind::Normal | SegmentKind::SplitContinuation => {
-                sung_lang = Some(l.lang);
-                let text = match (l.lang, opts.japanese) {
-                    (Language::Ja, JapaneseScript::Hiragana) => to_hiragana(&l.reading),
-                    (Language::Ja, JapaneseScript::Romaji) => to_romaji(&l.reading, &mut romaji),
-                    _ => l.reading.clone(),
-                };
-                (
-                    Role::Text(TextSpec {
-                        text,
-                        lang: lang_str(l.lang),
-                        // Synthesizer V は begin..end を 1 語として先頭の音符に寄せる。日本語は 1 音符 1 かななので語をつながない
-                        syllabic: match l.lang {
-                            Language::Ja => Some(Syllabic::Single),
-                            _ => l.syllabic,
-                        },
-                    }),
-                    false,
-                )
-            }
-        };
-        roles.push(role);
-        rest_flags.push(rest);
+fn xml_text(t: &notes::TextSpec) -> TextSpec {
+    TextSpec {
+        text: t.text.clone(),
+        lang: lang_str(t.lang),
+        // Synthesizer V は begin..end を 1 語として先頭の音符に寄せる。日本語は 1 音符 1 かななので語をつながない
+        syllabic: match t.lang {
+            Language::Ja => Some(Syllabic::Single),
+            _ => t.syllabic,
+        },
     }
+}
+
+fn resolve_lyrics(score: &AlignedScore, opts: &MusicXmlOptions) -> Resolved {
+    let ResolvedRoles {
+        roles,
+        rest_flags,
+        words,
+        fragments,
+    } = resolve_roles(score, opts.japanese, opts.unsung_notes == UnsungNotes::Rest);
 
     let mut notes = Vec::with_capacity(roles.len());
     let mut chain = false;
@@ -426,7 +274,7 @@ fn resolve_lyrics(score: &AlignedScore, opts: &MusicXmlOptions) -> Resolved {
                 let extend =
                     (opts.hold == HoldStyle::Extend && next_is_hold).then_some(Extend::Start);
                 Some(LyricSpec {
-                    text: Some(t.clone()),
+                    text: Some(xml_text(t)),
                     extend,
                 })
             }
@@ -470,24 +318,6 @@ fn resolve_lyrics(score: &AlignedScore, opts: &MusicXmlOptions) -> Resolved {
         notes,
         words,
         fragments,
-    }
-}
-
-/// 直前の語の最後の音節が hold になったとき、その手前の音節を語の末尾にする。
-fn close_open_word(roles: &mut [Role]) {
-    for role in roles.iter_mut().rev() {
-        match role {
-            Role::Silent => return,
-            Role::Hold(_) => {}
-            Role::Text(t) => {
-                t.syllabic = match t.syllabic {
-                    Some(Syllabic::Begin) => Some(Syllabic::Single),
-                    Some(Syllabic::Middle) => Some(Syllabic::End),
-                    other => other,
-                };
-                return;
-            }
-        }
     }
 }
 
@@ -954,6 +784,7 @@ fn write_lyric(x: &mut Xml, spec: &LyricSpec) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::align::SegmentKind;
     use crate::export::MemorySink;
     use crate::export::testutil::sample_score;
     use crate::export::{AlignedNote, NoteLyric, ScoreWarningCode};

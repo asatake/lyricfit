@@ -8,7 +8,7 @@
 cargo run -p lyricfit-core --example export_samples -- <出力先のディレクトリ>
 ```
 
-`fixtures/public` の曲（ふるさと、Twinkle Twinkle Little Star）を整列し、形式とオプションの組ごとにファイルを書き出す。ファイル名は `<曲>-<japanese>-<hold>.musicxml`（英語の曲は `<曲>-<hold>.musicxml`）。
+`fixtures/public` の曲（ふるさと、Twinkle Twinkle Little Star）を整列し、形式とオプションの組ごとにファイルを書き出す。ファイル名は `<曲>-<japanese>-<hold>.musicxml`（英語の曲は `<曲>-<hold>.musicxml`）。歌詞付き SMF は `<曲>-<japanese>-<hold>.mid`（英語の曲は `<曲>-<hold>.mid`）で、`hold` は `dash`、`long_vowel`、`none`。ふるさとには Shift_JIS の `furusato-hiragana-dash-sjis.mid` も書く。
 
 ## 記入のしかた
 
@@ -51,6 +51,26 @@ OpenUtau は、調査（design.md 6.1）では MusicXML の取り込みが挙が
 ### 追加の確認
 
 ふるさとときらきら星には、小節線をまたぐ音符、詰め込み、分割、3 連符、単独の特殊拍、格子からずれた音符が無い。これらは、自分の曲（`fixtures/private/`）を `export_alignment` で書き出して確かめる。見た曲と箇所は、`fixtures/private/notes/` に書く（未発表の歌詞を含むため、この表には書かない）。
+
+## 歌詞付き SMF（`smf-lyrics`）
+
+トラック名は既定では書かない（`track_name` は未指定）。
+
+| 確認項目 | 見るファイル | 見るところ | Synthesizer V Studio 2 | VOICEVOX | CeVIO AI | OpenUtau |
+|---|---|---|---|---|---|---|
+| 開けるか | `furusato-hiragana-dash` | 取り込みでエラーや警告が出ないか | | | | |
+| 歌詞のずれ | `furusato-hiragana-dash` | 1 音符 1 モーラで、歌詞が音符とずれていないか（1 音ずれていないか） | | | | |
+| テンポ・拍子 | `furusato-hiragana-dash` | 3/4 拍子、4 分音符 = 80 になるか | | | | |
+| 延ばし（dash） | `furusato-hiragana-dash` | 3 フレーズ目の延ばしの音符が、前の音を伸ばして歌われるか（「la」などが入らないか）。歌詞「-」が延ばしとして解釈されるか | | | | |
+| 延ばし（long_vowel） | `furusato-hiragana-long_vowel` | 同上。歌詞「ー」が延ばしとして解釈されるか | | | | |
+| 延ばし（none） | `furusato-hiragana-none` | 歌詞の無い音符が、前の音を伸ばすか、「la」などで歌われるか | | | | |
+| ひらがな | `furusato-hiragana-dash` | 正しく読まれるか | | | | |
+| カタカナ | `furusato-katakana-dash` | 正しく読まれるか | | | | |
+| ローマ字 | `furusato-romaji-dash` | 正しく読まれるか（`shi`、`tsu` など） | | | | |
+| 文字コード（UTF-8） | `furusato-hiragana-dash` | 歌詞が文字化けしないか。CeVIO AI は取り込みの設定で文字コードを UTF-8 にして確かめる | | | | |
+| 文字コード（Shift_JIS） | `furusato-hiragana-dash-sjis` | 歌詞が文字化けしないか。CeVIO AI は取り込みの既定が Shift_JIS | | | | |
+| トラック名が歌詞に混ざらないか | `furusato-hiragana-dash` | トラック名を書いていないので、先頭の歌詞がずれないか（design.md 6.1） | | | | |
+| 英語の音節 | `twinkle-dash` | 音節の断片（`Twin`、`kle`）を歌詞に入れて、語として正しく歌われるか（`syllabic` は載らない） | | | | |
 
 ## 気づいたこと
 

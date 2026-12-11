@@ -442,7 +442,10 @@ mod tests {
         params.format = "midi".into();
         let err = export(&analyzer, &registry, params).unwrap_err();
         assert!(err.contains("「midi」"), "{err}");
-        assert!(err.contains("csv, json, musicxml, text"), "{err}");
+        assert!(
+            err.contains("csv, json, musicxml, smf-lyrics, text"),
+            "{err}"
+        );
     }
 
     #[test]
@@ -550,6 +553,6 @@ mod tests {
             .into_iter()
             .map(|f| f.id)
             .collect();
-        assert_eq!(ids, ["csv", "json", "musicxml", "text"]);
+        assert_eq!(ids, ["csv", "json", "musicxml", "smf-lyrics", "text"]);
     }
 }

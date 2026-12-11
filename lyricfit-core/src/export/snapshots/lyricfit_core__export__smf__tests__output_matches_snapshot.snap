@@ -1,0 +1,26 @@
+---
+source: lyricfit-core/src/export/smf.rs
+expression: dump(&bytes)
+---
+format=Parallel ppq=480
+     0 t0 Tempo 500000
+     0 t0 TimeSignature 4/4 clocks24 32nds8
+     0 t0 EndOfTrack
+     0 t1 Lyric "そ"
+     0 t1 NoteOn ch0 key60 vel100
+   480 t1 NoteOff ch0 key60 vel0
+   480 t1 Lyric "ら"
+   480 t1 NoteOn ch0 key60 vel100
+   960 t1 NoteOff ch0 key60 vel0
+   960 t1 Lyric "-"
+   960 t1 NoteOn ch0 key60 vel100
+  1440 t1 NoteOff ch0 key60 vel0
+  1920 t1 Lyric "あ"
+  1920 t1 NoteOn ch0 key60 vel100
+  2400 t1 NoteOff ch0 key60 vel0
+  2400 t1 Lyric "い"
+  2400 t1 NoteOn ch0 key60 vel100
+  2880 t1 NoteOff ch0 key60 vel0
+  2880 t1 NoteOn ch0 key60 vel100
+  3360 t1 NoteOff ch0 key60 vel0
+  3360 t1 EndOfTrack

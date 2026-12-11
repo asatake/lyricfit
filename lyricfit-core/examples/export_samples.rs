@@ -123,6 +123,29 @@ fn main() -> Result<(), Box<dyn Error>> {
                 ));
             }
         }
+        for hold in ["dash", "long_vowel", "none"] {
+            if scripts.is_empty() {
+                jobs.push((
+                    format!("{}-{hold}", song.stem),
+                    "smf-lyrics",
+                    json!({ "hold": hold }),
+                ));
+            }
+            for script in scripts {
+                jobs.push((
+                    format!("{}-{script}-{hold}", song.stem),
+                    "smf-lyrics",
+                    json!({ "japanese": script, "hold": hold }),
+                ));
+            }
+        }
+        if song.japanese_variants {
+            jobs.push((
+                format!("{}-hiragana-dash-sjis", song.stem),
+                "smf-lyrics",
+                json!({ "encoding": "shift_jis" }),
+            ));
+        }
         jobs.push((song.stem.to_string(), "json", Value::Null));
         jobs.push((song.stem.to_string(), "text", Value::Null));
 

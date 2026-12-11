@@ -1,6 +1,9 @@
 //! fixtures/public の実曲を、解析、整列、MusicXML の書き出しまで通して確かめる。
 //! 期待値は現在の係数での結果の記録で、歌詞が自然に乗ることの保証ではない。
 
+#[allow(dead_code)]
+mod common;
+
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -99,6 +102,15 @@ fn musicxml(aligned: &Aligned) -> String {
     String::from_utf8(sink.files.remove(0).1).expect("UTF-8 であること")
 }
 
+fn smf_lyrics(aligned: &Aligned) -> String {
+    let score = AlignedScore::from_check(&aligned.melody, &aligned.result);
+    let mut sink = MemorySink::default();
+    ExporterRegistry::with_builtin()
+        .export("smf-lyrics", &score, &Value::Null, &mut sink)
+        .expect("書き出せること");
+    common::dump_smf(&sink.files.remove(0).1)
+}
+
 #[test]
 fn furusato_alignment_matches_snapshot() {
     let aligned = align("furusato", Language::Ja, 4);
@@ -119,4 +131,14 @@ fn twinkle_alignment_matches_snapshot() {
 #[test]
 fn twinkle_musicxml_matches_snapshot() {
     insta::assert_snapshot!(musicxml(&align("twinkle", Language::En, 3)));
+}
+
+#[test]
+fn furusato_smf_lyrics_matches_snapshot() {
+    insta::assert_snapshot!(smf_lyrics(&align("furusato", Language::Ja, 4)));
+}
+
+#[test]
+fn twinkle_smf_lyrics_matches_snapshot() {
+    insta::assert_snapshot!(smf_lyrics(&align("twinkle", Language::En, 3)));
 }

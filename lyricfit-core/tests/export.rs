@@ -127,6 +127,17 @@ fn musicxml_export_matches_snapshot() {
 }
 
 #[test]
+fn smf_lyrics_export_matches_snapshot() {
+    let mut sink = MemorySink::default();
+    ExporterRegistry::with_builtin()
+        .export("smf-lyrics", &score(), &Value::Null, &mut sink)
+        .expect("書き出せること");
+    assert_eq!(sink.files.len(), 1);
+    assert_eq!(sink.files[0].0, "mid");
+    insta::assert_snapshot!(common::dump_smf(&sink.files[0].1));
+}
+
+#[test]
 fn json_export_round_trips() {
     let back: AlignedScore =
         serde_json::from_str(&export("json", &Value::Null)).expect("読み戻せること");
