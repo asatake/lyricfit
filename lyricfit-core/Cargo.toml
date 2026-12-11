@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+license.workspace = true
 
 [dependencies]
 # ビルド済み辞書は作った版でしか読めないため、版を固定する。更新は辞書の差し替えと同時に行う。

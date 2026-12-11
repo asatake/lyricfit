@@ -1,0 +1,192 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  # tag 以外では、zip を作って成果物に置くだけで、Release と PR は作らない。
+  # workflow_dispatch は main にあるワークフローしか起動できないため、変更は PR で確かめる。
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/**
+      - packaging/**
+      - plugin/**
+      - about.toml
+      - about.hbs
+      - Cargo.lock
+      - "**/Cargo.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - id: version
+        name: 版をそろえる
+        shell: bash
+        run: |
+          plugin=$(jq -r .version plugin/.claude-plugin/plugin.json)
+          cargo=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          if [ "$plugin" != "$cargo" ]; then
+            echo "::error::plugin.json（$plugin）と Cargo.toml（$cargo）の版が違います"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$plugin" ]; then
+            echo "::error::tag（$GITHUB_REF_NAME）が plugin.json の版（v$plugin）と違います"
+            exit 1
+          fi
+          echo "version=$plugin" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            platform: darwin-arm64
+            exe: lyricfit-mcp
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            platform: darwin-x86_64
+            exe: lyricfit-mcp
+          # glibc の版に縛られないよう、musl で静的にリンクする。
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            platform: linux-x86_64
+            exe: lyricfit-mcp
+          - runner: windows-2025
+            target: x86_64-pc-windows-msvc
+            platform: windows-x86_64
+            exe: lyricfit-mcp.exe
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}
+      - name: ビルド
+        run: cargo build --release --locked -p lyricfit-mcp --target ${{ matrix.target }}
+      - name: 起動の確認
+        shell: bash
+        run: |
+          bin="target/${{ matrix.target }}/release/${{ matrix.exe }}"
+          req='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}'
+          # grep -q で先にパイプを閉じると、pipefail でサーバー側の書き込みエラーが失敗になるため、出力を受け取ってから調べる。
+          out=$(printf '%s\n' "$req" | "$bin" 2>/dev/null)
+          grep -q '"protocolVersion"' <<<"$out"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: bin-${{ matrix.platform }}
+          path: target/${{ matrix.target }}/release/${{ matrix.exe }}
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    outputs:
+      sha_unix: ${{ steps.sha.outputs.sha_unix }}
+      sha_win: ${{ steps.sha.outputs.sha_win }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: bin-*
+          path: bins
+      - name: 成果物のディレクトリ名を OS と CPU の名前にそろえる
+        run: |
+          for d in bins/bin-*; do mv "$d" "bins/${d#bins/bin-}"; done
+          ls -lR bins
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        with:
+          tool: cargo-about
+      - name: 第三者ライセンスの一覧を作る
+        run: |
+          cargo fetch --locked
+          cargo about generate --fail --frozen -c about.toml about.hbs -o THIRD_PARTY_LICENSES.html
+      - name: run.sh の分岐を確かめる
+        run: scripts/test-run-sh.sh
+      - name: zip を作る
+        run: scripts/package-plugin.sh "$VERSION" bins THIRD_PARTY_LICENSES.html dist
+      # build ジョブの起動の確認はバイナリを直接起動するため、ここで zip から run.sh を通る経路を確かめる。
+      - name: zip を展開して run.sh から起動する
+        run: |
+          unzip -q "dist/lyricfit-$VERSION.zip" -d unpacked
+          req='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}'
+          out=$(printf '%s\n' "$req" | sh unpacked/server/run.sh 2>/dev/null)
+          grep -q '"protocolVersion"' <<<"$out"
+      - id: sha
+        name: sha256 を求める
+        run: |
+          echo "sha_unix=$(sha256sum "dist/lyricfit-$VERSION.zip" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "sha_win=$(sha256sum "dist/lyricfit-windows-$VERSION.zip" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: plugin-zips
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [version, package]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plugin-zips
+          path: dist
+      - name: Release を作る
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" dist/*.zip \
+            --verify-tag \
+            --title "v$VERSION" \
+            --generate-notes
+
+  # Release と分け、PR の作成に失敗しても（リポジトリの設定で Actions の PR 作成が無効など）このジョブだけ再実行できるようにする。
+  marketplace:
+    needs: [version, package, release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+      - name: marketplace.json を新しい版に向ける
+        run: scripts/write-marketplace.sh "$VERSION" "${{ needs.package.outputs.sha_unix }}" "${{ needs.package.outputs.sha_win }}"
+      # marketplace.json は main にあり、利用者はそれを読む。Release の後に PR で切り替え、マージで公開する。
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          branch: release/marketplace-v${{ env.VERSION }}
+          base: main
+          add-paths: .claude-plugin/marketplace.json
+          commit-message: ":up: chore(release): Point the marketplace at v${{ env.VERSION }}"
+          title: "Point the marketplace at v${{ env.VERSION }}"
+          body: |
+            v${{ env.VERSION }} の Release の zip を、marketplace.json から指すように切り替える。
+            マージすると、`/plugin marketplace update lyricfit` で利用者に届く。

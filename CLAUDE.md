@@ -28,7 +28,7 @@ DAW から書き出した MIDI（SMF）のボーカルメロディを解析し�
   - `lyricfit-core`: SMF 解析、言語処理（モーラ、音節、アクセント）、整列（動的計画法）、検証
   - `lyricfit-mcp`: MCP サーバー（bin）。core を呼ぶだけの薄い層にする
   - `lyricfit-jdic`: 同梱した naist-jdic（ビルド済み）を展開して埋め込むだけの crate
-- `plugin/`: Claude Code のプラグイン（MCP サーバーの設定と、作詞の skill）。バイナリは `plugin/bin/` に手でコピーし、コミットしない（design.md フェーズ 6）
+- `plugin/`: Claude Code のプラグイン（MCP サーバーの設定と、作詞の skill）。開発中は、バイナリを `plugin/server/<OS>-<CPU>/` に手でコピーし、コミットしない。配布は GitHub Releases の zip（design.md フェーズ 8）
 - 採用候補の依存。バージョンと API は、使う前に Context7 などで最新を確認すること
   - `midly`: SMF の読み書き
   - `jpreprocess`: 日本語の読みとアクセント（OpenJTalk の Rust 実装）。`naist-jdic` feature は使わない（ビルド時に辞書をネットワークから取得するため）。ビルド済みの辞書を `lyricfit-jdic` に置いて埋め込む（design.md 5.1）。辞書との互換のため版を固定している

@@ -6,6 +6,23 @@
 
 設計の詳細は [docs/design.md](docs/design.md)。
 
+## インストール
+
+Claude Code のプラグインとして入れる。Rust などの開発環境は要らない。Claude Code の中で、次を打つ。
+
+```
+/plugin marketplace add asatake/lyricfit
+/plugin install lyricfit@lyricfit
+```
+
+- Windows では `lyricfit` の代わりに `lyricfit-windows@lyricfit` を入れる。
+- 対応: macOS（Apple シリコン、Intel）、Linux（x86_64）、Windows（x86_64）。
+- 更新: `/plugin marketplace update lyricfit` の後に、`/plugin` から更新する。
+- Claude Code の中で `/lyricfit:write-lyrics /絶対パス/vocal.mid` と打つと、作詞を始める。
+- インストール時に「プラグインはコードを実行できる」と警告が出る。lyricfit の MCP サーバーは、ネットワークに出ない。
+
+以下は、ソースからビルドして使う場合の手順。
+
 ## ビルド
 
 Rust（stable）が必要。辞書はリポジトリに含まれ、ビルド時にネットワークは使わない。
@@ -33,11 +50,12 @@ MCP サーバーと作詞の skill を、Claude Code のプラグインとして
 
 ```sh
 cargo build --release -p lyricfit-mcp
-install -D target/release/lyricfit-mcp plugin/bin/lyricfit-mcp
+install -D target/release/lyricfit-mcp plugin/server/linux-x86_64/lyricfit-mcp
 claude --plugin-dir ./plugin
 ```
 
-- `plugin/bin/` はコミットしない。ビルドし直したら、コピーもし直す。
+- 実行ファイルは `plugin/server/<OS>-<CPU>/lyricfit-mcp` に置く。`<OS>-<CPU>` は `darwin-arm64`、`darwin-x86_64`、`linux-x86_64` のどれか。`plugin/server/run.sh` が、OS と CPU を見てどれを起動するかを選ぶ。
+- `plugin/server/` の下のディレクトリはコミットしない。ビルドし直したら、コピーもし直す。
 - Claude Code の中で `/lyricfit:write-lyrics /絶対パス/vocal.mid` と打つと、作詞を始める。「この MIDI に歌詞を付けたい」と頼んでも呼ばれる。
 - skill は、聞き取り、フレーズの確認、イメージのメモ、フィット、`check_lyrics` での確認と書き直し（セクションごとに 3 回まで）、書き出しの順に進める。手順は `plugin/skills/write-lyrics/SKILL.md`。
 - 確認: Claude Code の中で `/mcp` に、プラグインの lyricfit のサーバーが出る。
@@ -68,3 +86,14 @@ cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
+
+リリースは、`plugin/.claude-plugin/plugin.json` と `Cargo.toml` の版を上げてから、`v<版>` の tag を push する。CI が各 OS 向けにビルドして GitHub Release に zip を置き、`.claude-plugin/marketplace.json` を新しい版に向ける PR を作る。その PR をマージすると利用者に届く。詳細は design.md のフェーズ 8。
+
+## ライセンス
+
+MIT と Apache-2.0 のデュアルライセンス（`MIT OR Apache-2.0`）。全文は [LICENSE-MIT](LICENSE-MIT) と [LICENSE-APACHE](LICENSE-APACHE)。
+
+埋め込んでいる辞書は、それぞれのライセンスに従う。
+
+- naist-jdic: [lyricfit-jdic/NOTICE.txt](lyricfit-jdic/NOTICE.txt)
+- CMUdict: [lyricfit-core/dict/cmudict/LICENSE](lyricfit-core/dict/cmudict/LICENSE)

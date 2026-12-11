@@ -507,14 +507,16 @@ MusicXML の実装時（2026-12-10）に確かめたこと:
 ```
 plugin/
   .claude-plugin/plugin.json   # name: lyricfit。network.hosts は空
-  .mcp.json                    # サーバー名 lyricfit。${CLAUDE_PLUGIN_ROOT}/bin/lyricfit-mcp を起動する
-  bin/                         # ビルドしたバイナリを手でコピーする（コミットしない）
+  .mcp.json                    # サーバー名 lyricfit。sh で ${CLAUDE_PLUGIN_ROOT}/server/run.sh を起動する
+  server/
+    run.sh                     # OS と CPU を見て、下のどれかを exec する
+    <OS>-<CPU>/lyricfit-mcp    # darwin-arm64、darwin-x86_64、linux-x86_64。開発中は手でコピーする（コミットしない）
   skills/write-lyrics/
     SKILL.md                   # 作詞の手順。/lyricfit:write-lyrics で呼ぶ
     violations.md              # 違反コードごとの直し方
 ```
 
-- 読み込みは `claude --plugin-dir ./plugin`。マーケットプレイスとインストールの経路は、フェーズ 8 で決める。
+- 読み込みは `claude --plugin-dir ./plugin`。利用者向けのインストールの経路は、フェーズ 8。
 - ツール名は `mcp__plugin_lyricfit_lyricfit__<tool>`。skill の `allowed-tools` には、ファイルを書かない 3 つ（`analyze_melody`、`check_lyrics`、`list_export_formats`）だけを入れる。`export_alignment` は毎回ユーザーの許可を通す。
 - skill の書き直しの規則: 対象は `error` と `warn` と、`check_lyrics` の行ごとの `fit` で、ユーザーが指定していない伸ばし・詰め込み・分割・未使用・溢れがある行。`info` の違反は伝えるだけ。歌詞は 1 音符 1 音（`capacity.typical`）ちょうどを目標にする。1 セクションにつき、書き直して呼び直すのは 3 回まで。残ったら、受け入れる、整列の設定を変える、ユーザーが直す、の選択肢を示す。
 - skill は、`midi_path` と `output_dir` を絶対パスで渡し、旋律を常に `midi_path` で渡す。部分的な確認では、`must_include` は、フレーズを指定し、そのフレーズの行を今回渡すものだけにする（フレーズを省くと渡した行の中だけを探し、行を渡していないフレーズを指定するとエラーになるため）。残りは全体の確認で渡す。
@@ -533,12 +535,23 @@ plugin/
 ### フェーズ 8: 配布
 
 - 目標: 利用者が `/plugin marketplace add <owner>/<repo>` と `/plugin install lyricfit@<marketplace>` だけで使えるようにする。Rust などの開発環境は要らない。
-- OS ごとのバイナリ（macOS arm64・x86_64、Linux x86_64、Windows x86_64）を CI でビルドし、GitHub Releases に zip で置く。
+- 対応: macOS arm64・x86_64、Linux x86_64、Windows x86_64。Linux は musl で静的にリンクし、glibc の版に縛られないようにする（速さは glibc 版と同じだった）。
 - マーケットプレイスでのプラグインの取得元は `archive`（HTTPS の zip、`sha256` で固定）にする。git リポジトリにはバイナリを置かない（Git LFS は使えず、1 版で約 230 MB が履歴に残るため）。
-- zip の作り方は次のどちらか。Windows に対応する時期を見て決める。
-  - 案 A: OS ごとに別のプラグイン（`lyricfit-macos` など）を同じマーケットプレイスに並べ、各 zip にはその OS のバイナリだけを入れる。`.mcp.json` に OS ごとの実行ファイル名（Windows は `.exe`）を書ける。利用者は自分の OS のプラグインを選ぶ。
-  - 案 B: 1 つのプラグインの zip に全 OS のバイナリを入れ、起動スクリプトが OS と CPU を見て選ぶ。利用者は選ばなくてよい。起動スクリプトは `sh` なので、Windows では別の手段が要る。
-- バイナリは、プラグインのトップレベルの `bin/` ではなく、別のディレクトリ（`server/` など）に置く。トップレベルの `bin/` は Bash ツールの PATH に足され、claude.ai と Cowork ではそのプラグインがインストールされず、組織への同期でも拒否されるため。
+- プラグインは 2 つ。マーケットプレイスの名前は `lyricfit`（`/.claude-plugin/marketplace.json`）。
+  - `lyricfit`: macOS と Linux 用。zip に 3 つのバイナリを入れ、`.mcp.json` は `sh ${CLAUDE_PLUGIN_ROOT}/server/run.sh` を起動する。`run.sh` が `uname` で OS と CPU を見て、`server/<OS>-<CPU>/lyricfit-mcp` を exec する。zip の展開で実行ビットが落ちていれば、`run.sh` が付け直す。`run.sh` の分岐は `scripts/test-run-sh.sh`（`uname` を偽物に差し替える）で確かめ、リリースの CI では、作った zip を展開して `run.sh` から起動できることも確かめる。zip は約 61 MB。
+  - `lyricfit-windows`: Windows 用。`sh` が無い環境があるため、`.mcp.json`（`packaging/windows/.mcp.json`）が `server/lyricfit-mcp.exe` を直接起動する。zip は約 20 MB。
+  - どちらも `plugin.json` の `name` は `lyricfit`。コンポーネントの名前空間は `plugin.json` の `name` で決まるため、ツール名（`mcp__plugin_lyricfit_lyricfit__*`）と skill（`/lyricfit:write-lyrics`）は同じになる。インストールと有効化の名前は、マーケットプレイスのエントリ名（`lyricfit-windows`）になる。
+- バイナリは、プラグインのトップレベルの `bin/` ではなく `server/` に置く。トップレベルの `bin/` は Bash ツールの PATH に足され、claude.ai と Cowork ではそのプラグインがインストールされず、組織への同期でも拒否されるため。
+- zip の中身: `plugin/` の `.claude-plugin/`、`.mcp.json`、`skills/`、`server/`、`LICENSE-MIT`、`LICENSE-APACHE`、`licenses/`（naist-jdic の `NOTICE.txt`、CMUdict の `LICENSE`、依存クレートのライセンス一覧 `THIRD_PARTY_LICENSES.html`）。プラグインのファイルは zip の最上位に置く。依存クレートの一覧は `cargo about`（`about.toml` の許可リスト、`about.hbs`）で作る。許可リストに無いライセンスの依存が増えると、リリースが止まる。
+- 版は `plugin.json` の `version` にだけ書く（マーケットプレイスのエントリには書かない）。`plugin.json` の版は `sha256` より優先されるため、リリースのたびに上げないと更新が届かない。`Cargo.toml` の workspace の版とそろえる。
+- リリースの手順（`.github/workflows/release.yml`）:
+  1. `plugin.json` と `Cargo.toml` の版を上げて main にマージする。
+  2. `v<版>` の tag を push する。CI が版の一致を確かめ、4 つの OS でビルドし、起動を確かめ（`initialize` に応答するか）、`scripts/package-plugin.sh` で 2 つの zip を作る。
+  3. CI が GitHub Release を作って zip を置き、`scripts/write-marketplace.sh` で `marketplace.json` の `url` と `sha256` を新しい版に向ける PR を作る。
+  4. その PR をマージすると、利用者に届く（`/plugin marketplace update lyricfit`。サードパーティのマーケットプレイスは、既定で自動更新されない）。
+  - ワークフローや `plugin/`、`scripts/` などを変えた PR と、手動の起動（`workflow_dispatch`）では、zip を成果物に置くだけで、Release と PR は作らない。
+  - PR を作るには、リポジトリの設定で「Allow GitHub Actions to create and approve pull requests」を有効にする。PR の作成は Release と別のジョブにしてあり、失敗してもそのジョブだけ再実行できる。
+  - 第三者の action は commit SHA で固定している。
 - 採らない方法:
   - 初回起動時にバイナリをダウンロードする。実行時にネットワークへ出ない原則（設計原則 2）に反する。`SessionStart` hook で取得しても、MCP サーバーの起動を hook の完了まで待たせる仕組みが文書に無い。
   - npm（npx）や PyPI（uvx）のパッケージにする。利用者の環境に Node や uv が要る。
@@ -550,7 +563,7 @@ plugin/
   - インストールしたプラグインは `~/.claude/plugins/cache/` に版ごとに複製され、`${CLAUDE_PLUGIN_ROOT}` は版が変わると変わる。版をまたいで残す場所は `${CLAUDE_PLUGIN_DATA}`。
   - プラグインの MCP サーバーは、プラグインを有効にすると個別の承認なしで起動する。インストール時には「プラグインはコードを実行できる」という警告が出る。
   - 文書: https://code.claude.com/docs/en/plugins/marketplace-reference 、https://code.claude.com/docs/en/plugins/host-marketplace 、https://code.claude.com/docs/en/plugins/loading 、https://code.claude.com/docs/en/plugins/manifest-reference 、https://code.claude.com/docs/en/plugins/components 、https://code.claude.com/docs/en/plugins/security
-- 未確定の点（macOS の Gatekeeper、Windows での起動、ライセンス、プロダクト名）は 9 章に置く。
+- 未確定の点（実際のインストールでの動作、macOS の Gatekeeper、Windows での起動、プロダクト名）は 9 章に置く。
 
 ## 8. 評価の方針
 
@@ -561,7 +574,7 @@ plugin/
 
 ## 9. 未確定事項とリスク
 
-- 辞書を埋め込むと、実行ファイルは release で約 48 MB になる（Linux で計測）。MCP サーバー（`lyricfit-mcp`）は、英語の辞書と rmcp を含めて約 58 MB。Windows・macOS でのビルドは未確認。
+- 辞書を埋め込むと、実行ファイルは release で約 48 MB になる（Linux で計測）。MCP サーバー（`lyricfit-mcp`）は、英語の辞書と rmcp を含めて約 58 MB。macOS（arm64、x86_64）と Linux（musl）は約 57 MB だった（CI、フェーズ 8）。
 - 拍の粒度。2 拍目・4 拍目と裏拍はすべて weak 扱いのため、2 拍目に強勢が乗るかどうかは区別できない。強勢の判定は strong と medium だけで行う。
 - 英語の発音は辞書の最初の発音だけを使う。別の発音は音節数の案内にとどまり、強勢や音素は使わない。
 - 英語の綴りの音節区切りは近似。辞書の全語で、断片が N 個で連結が表層に戻ることは確かめているが、区切り位置の正しさは保証しない。
@@ -583,7 +596,6 @@ plugin/
 - 日本語歌詞をかな・ローマ字のどちらで渡すと、各ソフトが正しく読むか。「っ」のローマ字（単独の音符や語末で `cl`）は仮。英語は綴りの音節断片と `syllabic` で渡しているが、語全体を渡すほうがよいソフトがあるかは未確認。
 - SVP（JSON）の仕様。公式のスキーマ文書があるか。
 - UtaFormatix の利用条件と、`.ufdata` の仕様の安定性。
-- 辞書（naist-jdic、CMUdict）のライセンスの扱い。CMUdict は配布するバイナリに `LICENSE` の全文を再現する必要がある。naist-jdic は配布時の表記を確認する。
 - rmcp のバージョン変更への追従。3.x では `ServerInfo` が `ServerConfig` の別名として非推奨になった。
 - MCP 側の設定ファイル（係数や解析設定の既定値）の読み込みは未実装。いまは呼び出しごとの `options` で変える。使ってみてから、置き場所と、呼び出しごとの指定との合わせ方を決める。
 - check_lyrics と analyze_melody の出力は、長い曲では大きくなる（音符ごとの情報、行ごとの解析結果）。生成した 304 音符・38 フレーズの旋律で、analyze_melody は約 55 KB、全行の check_lyrics は約 105 KB の JSON だった（rmcp は structuredContent と同じ内容をテキストでも返すため、通信量はその約 2 倍）。LLM の文脈を圧迫するなら、要約の出力（解析結果を省く、違反だけを返すなど）を足す。
@@ -591,12 +603,14 @@ plugin/
 - 必須フレーズは表記でだけ照合する。かな書きと漢字書きの違い（「君」と「きみ」）は見つからない扱いになる。
 - Claude Code から接続しての動作確認（フェーズ 5 の完了条件）は、利用者が README の手順で行う。自動のテストは、stdio でバイナリを起動して JSON-RPC で 4 つのツールを呼ぶところまで。
 - 非エンジニア向けの導入方法（ワンクリック導入の形式）の仕様確認。
-- プラグインのバイナリの配り方。いまは利用者がビルドして `plugin/bin/` にコピーする。配布では `archive` の zip で配る（フェーズ 8）。案 A（OS ごとのプラグイン）と案 B（起動スクリプトで選ぶ）のどちらにするかは未定。`archive` の取得元と起動スクリプトが実際に動くかは、まだ試していない。
+- `archive` の取得元から実際にインストールして動くかは、まだ試していない。展開した zip から `--plugin-dir` で読み込むところまでは確かめた。zip の展開で実行ビットが残るか（`run.sh` は落ちていても動く）、`${CLAUDE_PLUGIN_ROOT}` が `args` の中でも展開されるか（`--plugin-dir` では展開された）は、最初のリリースで確かめる。
+- macOS と Windows のビルドは CI で通り、各ランナーで `initialize` に応答した。Claude Code から使えるかは、各 OS の実機で確かめる。macOS の x86_64 は Intel のランナー（`macos-15-intel`）でビルドしている。GitHub は macOS 15 のイメージの終了（2027 年秋）で Intel のランナーをやめる予定なので、その前に arm64 からのクロスビルドに移る。
+- 同じマーケットプレイスに、`plugin.json` の `name` が同じプラグインを 2 つ並べてよいかは、文書に無い。両方を有効にすると、コンポーネントがぶつかる恐れがある。利用者が入れるのはどちらか一方の前提。
+- マーケットプレイスの名前（`lyricfit`）は仮称に従っている。プロダクト名を決めたら、マーケットプレイスとプラグインの名前も変える。利用者は入れ直しになる。
 - macOS の Gatekeeper。署名していないバイナリを、プラグインの zip から展開して起動したときに止められるか（quarantine 属性が付くか）、Apple の署名と公証が要るかは、Claude Code の文書に無い。実機で確かめる。
-- Windows での MCP サーバーの起動。`.mcp.json` の `command` に `.exe` を付ける必要があるかは、文書に無い。
+- Windows での MCP サーバーの起動。`.mcp.json` の `command` には、`.exe` を付けたパス（`${CLAUDE_PLUGIN_ROOT}/server/lyricfit-mcp.exe`）を書いている。`.exe` を省けるか、Windows の実機で動くかは、文書に無く、未確認。
 - プラグインの MCP サーバーの作業ディレクトリは、Claude Code の文書に書かれていない。skill は絶対パスで渡す前提にしている。
 - README の `claude mcp add` で登録したサーバーと、プラグインのサーバーは別物として並ぶ（同じツールが 2 組見える）。どちらか一方にする運用で、いまは対処していない。
-- ライセンス。リポジトリにも `plugin.json` にも、まだライセンスが無い。`claude plugin validate` は、プラグインディレクトリへの提出には LICENSE が要ると警告する。配布前に決める。
 - skill の書き直しの上限（3 回）と、セクション単位での確認の大きさが、実際の曲で妥当か。使ってみてから見直す。
 - プロダクト名（仮称 lyricfit）。
 - 実際に使うプロジェクトの曲の、言語・ジャンル・テンポ。MIDI で書き出せる状態か。
