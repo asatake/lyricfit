@@ -84,7 +84,8 @@ jobs:
         shell: bash
         run: |
           bin="target/${{ matrix.target }}/release/${{ matrix.exe }}"
-          want=$(case "${{ matrix.target }}" in aarch64-*) echo arm64 ;; x86_64-*) echo x86_64 ;; esac)
+          # macOS の bash 3.2 は $( ) の中の case を解釈できないため、if で書く。
+          if [[ "${{ matrix.target }}" == aarch64-* ]]; then want=arm64; else want=x86_64; fi
           got=$(lipo -archs "$bin")
           if [ "$got" != "$want" ]; then
             echo "::error::$bin のアーキテクチャが $got です（期待 $want）"
