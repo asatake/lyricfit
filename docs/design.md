@@ -563,7 +563,7 @@ plugin/
   - インストールしたプラグインは `~/.claude/plugins/cache/` に版ごとに複製され、`${CLAUDE_PLUGIN_ROOT}` は版が変わると変わる。版をまたいで残す場所は `${CLAUDE_PLUGIN_DATA}`。
   - プラグインの MCP サーバーは、プラグインを有効にすると個別の承認なしで起動する。インストール時には「プラグインはコードを実行できる」という警告が出る。
   - 文書: https://code.claude.com/docs/en/plugins/marketplace-reference 、https://code.claude.com/docs/en/plugins/host-marketplace 、https://code.claude.com/docs/en/plugins/loading 、https://code.claude.com/docs/en/plugins/manifest-reference 、https://code.claude.com/docs/en/plugins/components 、https://code.claude.com/docs/en/plugins/security
-- 未確定の点（実際のインストールでの動作、macOS の Gatekeeper、Windows での起動、プロダクト名）は 9 章に置く。
+- 未確定の点（Linux と Windows での実際のインストール、プロダクト名）は 9 章に置く。
 
 ## 8. 評価の方針
 
@@ -603,11 +603,10 @@ plugin/
 - 必須フレーズは表記でだけ照合する。かな書きと漢字書きの違い（「君」と「きみ」）は見つからない扱いになる。
 - Claude Code から接続しての動作確認（フェーズ 5 の完了条件）は、利用者が README の手順で行う。自動のテストは、stdio でバイナリを起動して JSON-RPC で 4 つのツールを呼ぶところまで。
 - 非エンジニア向けの導入方法（ワンクリック導入の形式）の仕様確認。
-- `archive` の取得元から実際にインストールして動くかは、まだ試していない。展開した zip から `--plugin-dir` で読み込むところまでは確かめた。zip の展開で実行ビットが残るか（`run.sh` は落ちていても動く）、`${CLAUDE_PLUGIN_ROOT}` が `args` の中でも展開されるか（`--plugin-dir` では展開された）は、最初のリリースで確かめる。
-- macOS と Windows のビルドは CI で通り、各ランナーで `initialize` に応答した。Claude Code から使えるかは、各 OS の実機で確かめる。macOS の x86_64 は Intel のランナー（`macos-15-intel`）でビルドしている。GitHub は macOS 15 のイメージの終了（2027 年秋）で Intel のランナーをやめる予定なので、その前に arm64 からのクロスビルドに移る。
+- `archive` の取得元からのインストールは、macOS の実機で確かめた（v0.1.0 を `/plugin marketplace add` と `/plugin install` で入れ、`/lyricfit:write-lyrics` が動いた）。`${CLAUDE_PLUGIN_ROOT}` は `args` の中でも展開され、署名していないバイナリも Gatekeeper に止められなかった。zip の展開で実行ビットが残るかは確かめていない（`run.sh` は落ちていても動く）。Linux の実機でのインストールは未確認。
+- macOS と Windows のビルドは CI で通り、各ランナーで `initialize` に応答した。Claude Code から使えるかは、macOS では確かめた。Linux と Windows は実機で確かめる。macOS の x86_64 は Intel のランナー（`macos-15-intel`）でビルドしている。GitHub は macOS 15 のイメージの終了（2027 年秋）で Intel のランナーをやめる予定なので、その前に arm64 からのクロスビルドに移る。
 - 同じマーケットプレイスに、`plugin.json` の `name` が同じプラグインを 2 つ並べてよいかは、文書に無い。両方を有効にすると、コンポーネントがぶつかる恐れがある。利用者が入れるのはどちらか一方の前提。
 - マーケットプレイスの名前（`lyricfit`）は仮称に従っている。プロダクト名を決めたら、マーケットプレイスとプラグインの名前も変える。利用者は入れ直しになる。
-- macOS の Gatekeeper。署名していないバイナリを、プラグインの zip から展開して起動したときに止められるか（quarantine 属性が付くか）、Apple の署名と公証が要るかは、Claude Code の文書に無い。実機で確かめる。
 - Windows での MCP サーバーの起動。`.mcp.json` の `command` には、`.exe` を付けたパス（`${CLAUDE_PLUGIN_ROOT}/server/lyricfit-mcp.exe`）を書いている。`.exe` を省けるか、Windows の実機で動くかは、文書に無く、未確認。
 - プラグインの MCP サーバーの作業ディレクトリは、Claude Code の文書に書かれていない。skill は絶対パスで渡す前提にしている。
 - README の `claude mcp add` で登録したサーバーと、プラグインのサーバーは別物として並ぶ（同じツールが 2 組見える）。どちらか一方にする運用で、いまは対処していない。
