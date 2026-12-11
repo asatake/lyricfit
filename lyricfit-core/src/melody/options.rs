@@ -61,6 +61,8 @@ pub struct PhraseOptions {
     pub rest_quarters: f64,
     /// 休符で区切ったフレーズがこの小節数を超えたら小節線で分割する
     pub max_bars: u32,
+    /// フレーズの中で、この長さ以上の休符を音符のまとまり（`Phrase.groups`）の境目とする（4 分音符単位）
+    pub group_rest_quarters: f64,
 }
 
 impl Default for PhraseOptions {
@@ -68,6 +70,7 @@ impl Default for PhraseOptions {
         Self {
             rest_quarters: 1.0,
             max_bars: 4,
+            group_rest_quarters: 0.25,
         }
     }
 }
@@ -176,6 +179,10 @@ impl AnalyzeOptions {
         check_positive("syncopation_max_quarters", self.syncopation_max_quarters)?;
         check_non_negative("min_note_quarters", self.min_note_quarters)?;
         check_positive("phrase.rest_quarters", self.phrase.rest_quarters)?;
+        check_positive(
+            "phrase.group_rest_quarters",
+            self.phrase.group_rest_quarters,
+        )?;
         check_positive("long_quarters", self.long_quarters)?;
         check_positive(
             "capacity.min_mora_quarters",

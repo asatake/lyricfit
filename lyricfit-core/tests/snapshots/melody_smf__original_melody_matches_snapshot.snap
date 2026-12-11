@@ -116,6 +116,9 @@ expression: melody
           "two_mora": true
         }
       ],
+      "groups": [
+        6
+      ],
       "capacity": {
         "min": 4,
         "typical": 6,
@@ -233,6 +236,9 @@ expression: melody
           "two_mora": true
         }
       ],
+      "groups": [
+        8
+      ],
       "capacity": {
         "min": 7,
         "typical": 8,
@@ -337,6 +343,9 @@ expression: melody
           "two_mora": true
         }
       ],
+      "groups": [
+        7
+      ],
       "capacity": {
         "min": 6,
         "typical": 7,
@@ -362,6 +371,9 @@ expression: melody
           "melisma_candidate": false,
           "two_mora": true
         }
+      ],
+      "groups": [
+        1
       ],
       "capacity": {
         "min": 1,

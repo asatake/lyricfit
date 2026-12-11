@@ -100,6 +100,18 @@ fn make_phrase(
         });
     }
 
+    let group_gap = quarters_to_ticks(opts.phrase.group_rest_quarters, ppq);
+    let mut groups: Vec<u32> = Vec::new();
+    let mut prev_end: Option<u64> = None;
+    for (n, _) in group {
+        let splits = prev_end.is_none_or(|end| n.tick.saturating_sub(end) >= group_gap);
+        match groups.last_mut() {
+            Some(count) if !splits => *count = count.saturating_add(1),
+            _ => groups.push(1),
+        }
+        prev_end = Some(n.tick.saturating_add(n.dur));
+    }
+
     let typical = u32::try_from(notes.len()).unwrap_or(u32::MAX);
     Phrase {
         id: u32::try_from(id).unwrap_or(u32::MAX),
@@ -109,6 +121,7 @@ fn make_phrase(
             .last()
             .map_or(0, |(n, _)| n.tick.saturating_add(n.dur)),
         notes,
+        groups,
         capacity: Capacity {
             min: typical.saturating_sub(melisma_candidates),
             typical,
@@ -167,6 +180,66 @@ mod tests {
             &AnalyzeOptions::default(),
         );
         assert_eq!(lens(&p), vec![2]);
+    }
+
+    fn groups_of(notes: &[RawNote], opts: &AnalyzeOptions) -> Vec<Vec<u32>> {
+        build(notes, opts).into_iter().map(|p| p.groups).collect()
+    }
+
+    #[test]
+    fn phrase_without_rests_is_one_group() {
+        let g = groups_of(
+            &[n(0, 240, 60), n(240, 240, 62), n(480, 240, 64)],
+            &AnalyzeOptions::default(),
+        );
+        assert_eq!(g, vec![vec![3]]);
+    }
+
+    #[test]
+    fn sixteenth_rest_splits_groups() {
+        // 16 分休符 120 tick が既定の閾値ちょうど
+        let g = groups_of(
+            &[n(0, 240, 60), n(240, 240, 62), n(600, 240, 64)],
+            &AnalyzeOptions::default(),
+        );
+        assert_eq!(g, vec![vec![2, 1]]);
+    }
+
+    #[test]
+    fn gap_below_group_threshold_does_not_split() {
+        let g = groups_of(
+            &[n(0, 240, 60), n(359, 240, 62)],
+            &AnalyzeOptions::default(),
+        );
+        assert_eq!(g, vec![vec![2]]);
+    }
+
+    #[test]
+    fn groups_sum_to_note_count() {
+        let notes = [
+            n(0, 120, 60),
+            n(120, 120, 62),
+            n(360, 120, 64),
+            n(480, 120, 65),
+            n(840, 120, 67),
+        ];
+        for p in build(&notes, &AnalyzeOptions::default()) {
+            assert_eq!(p.groups.iter().sum::<u32>() as usize, p.notes.len());
+        }
+        assert_eq!(
+            groups_of(&notes, &AnalyzeOptions::default()),
+            vec![vec![2, 2, 1]]
+        );
+    }
+
+    #[test]
+    fn custom_group_threshold_changes_groups() {
+        let notes = [n(0, 240, 60), n(360, 240, 62)];
+        let mut opts = AnalyzeOptions::default();
+        opts.phrase.group_rest_quarters = 0.5;
+        assert_eq!(groups_of(&notes, &opts), vec![vec![2]]);
+        opts.phrase.group_rest_quarters = 0.25;
+        assert_eq!(groups_of(&notes, &opts), vec![vec![1, 1]]);
     }
 
     #[test]

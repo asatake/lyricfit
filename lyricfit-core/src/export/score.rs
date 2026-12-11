@@ -256,6 +256,7 @@ mod tests {
             start_tick: 0,
             end_tick: u64::from(n) * 480,
             notes,
+            groups: vec![n],
             capacity: Capacity {
                 min: n,
                 typical: n,
