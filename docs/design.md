@@ -605,7 +605,7 @@ plugin/
 - 非エンジニア向けの導入方法（ワンクリック導入の形式）の仕様確認。
 - `archive` の取得元からのインストールは、macOS の実機で確かめた（v0.1.0 を `/plugin marketplace add` と `/plugin install` で入れ、`/lyricfit:write-lyrics` が動いた）。`${CLAUDE_PLUGIN_ROOT}` は `args` の中でも展開され、署名していないバイナリも Gatekeeper に止められなかった。zip の展開で実行ビットが残るかは確かめていない（`run.sh` は落ちていても動く）。Linux の実機でのインストールは未確認。
 - チャット（claude.ai、デスクトップアプリ）の「マーケットプレイスを追加」では、`lyricfit` と `lyricfit-windows` の 2 件とも「検証に失敗しました」になる（理由は表示されない）。`archive` の取得元を受け付けないためと推定している（組織への同期の文書は、受け付ける取得元に `archive` を挙げていない）。チャットはプラグインのローカルの MCP サーバーを無視するので、入っても skill しか使えない。クラウドのセッション（Code タブのクラウドの環境）にはアカウントのプラグインしか届かず、使えなかった。デスクトップアプリの Code タブのローカルのセッションでは動いた。
-- macOS と Windows のビルドは CI で通り、各ランナーで `initialize` に応答した。Claude Code から使えるかは、macOS では確かめた。Linux と Windows は実機で確かめる。macOS の x86_64 は Intel のランナー（`macos-15-intel`）でビルドしている。GitHub は macOS 15 のイメージの終了（2027 年秋）で Intel のランナーをやめる予定なので、その前に arm64 からのクロスビルドに移る。
+- macOS と Windows のビルドは CI で通り、各ランナーで `initialize` に応答した。Claude Code から使えるかは、macOS では確かめた。Linux と Windows は実機で確かめる。macOS の x86_64 は、arm64 のランナー（`macos-15`）でクロスビルドし、Rosetta 2 で起動を確かめている（Intel のランナーは macOS 15 のイメージの終了とともに無くなるため）。
 - 同じマーケットプレイスに、`plugin.json` の `name` が同じプラグインを 2 つ並べてよいかは、文書に無い。両方を有効にすると、コンポーネントがぶつかる恐れがある。利用者が入れるのはどちらか一方の前提。
 - マーケットプレイスの名前（`lyricfit`）は仮称に従っている。プロダクト名を決めたら、マーケットプレイスとプラグインの名前も変える。利用者は入れ直しになる。
 - Windows での MCP サーバーの起動。`.mcp.json` の `command` には、`.exe` を付けたパス（`${CLAUDE_PLUGIN_ROOT}/server/lyricfit-mcp.exe`）を書いている。`.exe` を省けるか、Windows の実機で動くかは、文書に無く、未確認。
