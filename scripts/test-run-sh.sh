@@ -4,6 +4,7 @@
 # 使い方: scripts/test-run-sh.sh
 #
 # uname を PATH の先頭の偽物に差し替え、実行ファイルは自分の名前と引数を表示するだけのスクリプトにする。
+# 引数は 1 つずつ [] で囲んで表示し、空白を含む引数が分かれずに渡ったかを区別する。
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -25,7 +26,12 @@ chmod +x "$work/fakebin/uname"
 
 for p in darwin-arm64 darwin-x86_64 linux-x86_64; do
 	mkdir -p "$work/plugin/server/$p"
-	printf '#!/bin/sh\necho "%s $*"\n' "$p" >"$work/plugin/server/$p/lyricfit-mcp"
+	cat >"$work/plugin/server/$p/lyricfit-mcp" <<EOF
+#!/bin/sh
+printf '%s ' '$p'
+for a in "\$@"; do printf '[%s]' "\$a"; done
+echo
+EOF
 	chmod +x "$work/plugin/server/$p/lyricfit-mcp"
 done
 
@@ -50,17 +56,17 @@ run_case() {
 	fi
 }
 
-run_case Darwin arm64 0 "darwin-arm64 --flag two words" ""
-run_case Darwin x86_64 0 "darwin-x86_64 --flag two words" ""
-run_case Linux x86_64 0 "linux-x86_64 --flag two words" ""
-run_case Linux amd64 0 "linux-x86_64 --flag two words" ""
+run_case Darwin arm64 0 "darwin-arm64 [--flag][two words]" ""
+run_case Darwin x86_64 0 "darwin-x86_64 [--flag][two words]" ""
+run_case Linux x86_64 0 "linux-x86_64 [--flag][two words]" ""
+run_case Linux amd64 0 "linux-x86_64 [--flag][two words]" ""
 run_case Linux aarch64 1 "" "linux-arm64 向けの実行ファイルがありません"
 run_case FreeBSD x86_64 1 "" "この OS には対応していません: FreeBSD"
 run_case Linux riscv64 1 "" "この CPU には対応していません: riscv64"
 
 # zip の展開で実行ビットが落ちた場合
 chmod -x "$work/plugin/server/linux-x86_64/lyricfit-mcp"
-run_case Linux x86_64 0 "linux-x86_64 --flag two words" ""
+run_case Linux x86_64 0 "linux-x86_64 [--flag][two words]" ""
 if [ ! -x "$work/plugin/server/linux-x86_64/lyricfit-mcp" ]; then
 	echo "失敗: 実行ビットが付け直されていない" >&2
 	failures=$((failures + 1))
