@@ -50,30 +50,51 @@ pub(crate) fn snap_notes(notes: &[(u64, u64)], ppq: u16, tol: u64) -> Vec<(u64, 
     let a = u64::from(ppq / 8);
     let b = u64::from(ppq / 6);
 
-    let mut spans: Vec<(u64, u64)> = Vec::with_capacity(notes.len());
+    let mut originals: Vec<(u64, u64)> = Vec::with_capacity(notes.len());
+    // (始まり, 終わり, 元の位置に戻したか)
+    let mut spans: Vec<(u64, u64, bool)> = Vec::with_capacity(notes.len());
     for &(tick, dur) in notes {
         let Some(end) = tick.checked_add(dur) else {
             return notes.to_vec();
         };
+        originals.push((tick, end));
         let (s, e) = (snap_tick(tick, a, b, tol), snap_tick(end, a, b, tol));
         // 短い音符は両端が同じ格子点に潰れるので、元の位置に戻す
-        spans.push(if e > s { (s, e) } else { (tick, end) });
+        spans.push(if e > s {
+            (s, e, false)
+        } else {
+            (tick, end, true)
+        });
     }
 
-    // 戻した音符が隣と重なったら、隣の端を削る
+    // 戻した音符は動かさず、重なった隣の音符のほうを縮める。吸着した音符同士は、
+    // 吸着が単調なので重ならない
     for i in 1..spans.len() {
-        let (ps, pe) = spans[i - 1];
-        let (s, _) = spans[i];
-        if s < pe && s > ps {
-            spans[i - 1] = (ps, s);
+        let (ps, pe, prev_restored) = spans[i - 1];
+        let (s, e, restored) = spans[i];
+        if s >= pe {
+            continue;
+        }
+        if restored {
+            if s > ps {
+                spans[i - 1].1 = s;
+            }
+        } else if prev_restored {
+            spans[i] = if pe < e {
+                (pe, e, false)
+            } else {
+                // 元の始まりは、戻した前の音符の終わり以降にある
+                let (t, end) = originals[i];
+                (t, end, true)
+            };
         }
     }
 
-    let valid = spans.iter().all(|&(s, e)| e > s) && spans.windows(2).all(|w| w[0].1 <= w[1].0);
+    let valid = spans.iter().all(|&(s, e, _)| e > s) && spans.windows(2).all(|w| w[0].1 <= w[1].0);
     if !valid {
         return notes.to_vec();
     }
-    spans.into_iter().map(|(s, e)| (s, e - s)).collect()
+    spans.into_iter().map(|(s, e, _)| (s, e - s)).collect()
 }
 
 #[cfg(test)]
@@ -126,6 +147,16 @@ mod tests {
         assert_eq!(out[1], (479, 2));
         assert!(out.iter().all(|&(_, d)| d > 0));
         assert!(out.windows(2).all(|w| w[0].0 + w[0].1 <= w[1].0));
+    }
+
+    #[test]
+    fn note_after_restored_short_note_keeps_distant_snapping() {
+        let notes = [(0, 240), (240, 30), (270, 210), (480, 1439), (1919, 481)];
+        let out = snap_notes(&notes, PPQ, 30);
+        assert_eq!(
+            out,
+            [(0, 240), (240, 30), (270, 210), (480, 1440), (1920, 480)]
+        );
     }
 
     #[test]
