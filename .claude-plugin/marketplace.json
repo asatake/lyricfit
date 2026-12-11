@@ -1,0 +1,27 @@
+{
+  "name": "lyricfit",
+  "description": "曲先（メロディ先行）の作詞を支援する lyricfit のプラグイン。",
+  "owner": {
+    "name": "asatake"
+  },
+  "plugins": [
+    {
+      "name": "lyricfit",
+      "description": "曲先（メロディ先行）の作詞を支援する。MIDI のボーカルメロディに歌詞が乗るかを、ローカルの MCP サーバーで決定論的に検証する。macOS（Apple シリコン、Intel）と Linux（x86_64）用。",
+      "source": {
+        "source": "archive",
+        "url": "https://github.com/asatake/lyricfit/releases/download/v0.1.0/lyricfit-0.1.0.zip",
+        "sha256": "1390bc1e788a4bbf1f7c9c0af54f891e239abd62af64c9f4bd63c7c064ee3e97"
+      }
+    },
+    {
+      "name": "lyricfit-windows",
+      "description": "lyricfit の Windows（x86_64）用。中身は lyricfit と同じ。",
+      "source": {
+        "source": "archive",
+        "url": "https://github.com/asatake/lyricfit/releases/download/v0.1.0/lyricfit-windows-0.1.0.zip",
+        "sha256": "3bb8b953921ea4f18578a93f1b798d2e66f80826e67fbcb703ea28c1b268c36b"
+      }
+    }
+  ]
+}
