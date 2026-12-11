@@ -538,7 +538,7 @@ plugin/
 - 対応: macOS arm64・x86_64、Linux x86_64、Windows x86_64。Linux は musl で静的にリンクし、glibc の版に縛られないようにする（速さは glibc 版と同じだった）。
 - マーケットプレイスでのプラグインの取得元は `archive`（HTTPS の zip、`sha256` で固定）にする。git リポジトリにはバイナリを置かない（Git LFS は使えず、1 版で約 230 MB が履歴に残るため）。
 - プラグインは 2 つ。マーケットプレイスの名前は `lyricfit`（`/.claude-plugin/marketplace.json`）。
-  - `lyricfit`: macOS と Linux 用。zip に 3 つのバイナリを入れ、`.mcp.json` は `sh ${CLAUDE_PLUGIN_ROOT}/server/run.sh` を起動する。`run.sh` が `uname` で OS と CPU を見て、`server/<OS>-<CPU>/lyricfit-mcp` を exec する。zip の展開で実行ビットが落ちていれば、`run.sh` が付け直す。zip は約 61 MB。
+  - `lyricfit`: macOS と Linux 用。zip に 3 つのバイナリを入れ、`.mcp.json` は `sh ${CLAUDE_PLUGIN_ROOT}/server/run.sh` を起動する。`run.sh` が `uname` で OS と CPU を見て、`server/<OS>-<CPU>/lyricfit-mcp` を exec する。zip の展開で実行ビットが落ちていれば、`run.sh` が付け直す。`run.sh` の分岐は `scripts/test-run-sh.sh`（`uname` を偽物に差し替える）で確かめ、リリースの CI では、作った zip を展開して `run.sh` から起動できることも確かめる。zip は約 61 MB。
   - `lyricfit-windows`: Windows 用。`sh` が無い環境があるため、`.mcp.json`（`packaging/windows/.mcp.json`）が `server/lyricfit-mcp.exe` を直接起動する。zip は約 20 MB。
   - どちらも `plugin.json` の `name` は `lyricfit`。コンポーネントの名前空間は `plugin.json` の `name` で決まるため、ツール名（`mcp__plugin_lyricfit_lyricfit__*`）と skill（`/lyricfit:write-lyrics`）は同じになる。インストールと有効化の名前は、マーケットプレイスのエントリ名（`lyricfit-windows`）になる。
 - バイナリは、プラグインのトップレベルの `bin/` ではなく `server/` に置く。トップレベルの `bin/` は Bash ツールの PATH に足され、claude.ai と Cowork ではそのプラグインがインストールされず、組織への同期でも拒否されるため。

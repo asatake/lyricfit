@@ -118,8 +118,17 @@ jobs:
         run: |
           cargo fetch --locked
           cargo about generate --fail --frozen -c about.toml about.hbs -o THIRD_PARTY_LICENSES.html
+      - name: run.sh の分岐を確かめる
+        run: scripts/test-run-sh.sh
       - name: zip を作る
         run: scripts/package-plugin.sh "$VERSION" bins THIRD_PARTY_LICENSES.html dist
+      # build ジョブの起動の確認はバイナリを直接起動するため、ここで zip から run.sh を通る経路を確かめる。
+      - name: zip を展開して run.sh から起動する
+        run: |
+          unzip -q "dist/lyricfit-$VERSION.zip" -d unpacked
+          req='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}'
+          out=$(printf '%s\n' "$req" | sh unpacked/server/run.sh 2>/dev/null)
+          grep -q '"protocolVersion"' <<<"$out"
       - id: sha
         name: sha256 を求める
         run: |
