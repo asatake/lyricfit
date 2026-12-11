@@ -7,6 +7,7 @@ mod csv;
 mod json;
 mod kana;
 mod musicxml;
+mod notes;
 mod quantize;
 mod score;
 mod text;
@@ -21,7 +22,8 @@ use thiserror::Error;
 
 pub use csv::CsvExporter;
 pub use json::{JsonExporter, JsonOptions};
-pub use musicxml::{HoldStyle, JapaneseScript, MusicXmlExporter, MusicXmlOptions, UnsungNotes};
+pub use musicxml::{HoldStyle, MusicXmlExporter, MusicXmlOptions};
+pub use notes::{JapaneseScript, UnsungNotes};
 pub use score::{AlignedNote, AlignedScore, NoteLyric, ScoreWarning, ScoreWarningCode, Syllabic};
 pub use text::TextExporter;
 
