@@ -1,4 +1,4 @@
-# 設計書: 曲先作詞支援 MCP サーバー（仮称 lyricfit）
+# 設計書: 曲先作詞支援 MCP サーバー（lyricfit）
 
 作成日: 2026-12-09 / 状態: 構想から設計の段階（実装前）
 
@@ -563,7 +563,7 @@ plugin/
   - インストールしたプラグインは `~/.claude/plugins/cache/` に版ごとに複製され、`${CLAUDE_PLUGIN_ROOT}` は版が変わると変わる。版をまたいで残す場所は `${CLAUDE_PLUGIN_DATA}`。
   - プラグインの MCP サーバーは、プラグインを有効にすると個別の承認なしで起動する。インストール時には「プラグインはコードを実行できる」という警告が出る。
   - 文書: https://code.claude.com/docs/en/plugins/marketplace-reference 、https://code.claude.com/docs/en/plugins/host-marketplace 、https://code.claude.com/docs/en/plugins/loading 、https://code.claude.com/docs/en/plugins/manifest-reference 、https://code.claude.com/docs/en/plugins/components 、https://code.claude.com/docs/en/plugins/security
-- 未確定の点（Linux と Windows での実際のインストール、プロダクト名）は 9 章に置く。
+- 未確定の点（Linux と Windows での実際のインストール）は 9 章に置く。
 
 ## 8. 評価の方針
 
@@ -607,10 +607,8 @@ plugin/
 - チャット（claude.ai、デスクトップアプリ）の「マーケットプレイスを追加」では、`lyricfit` と `lyricfit-windows` の 2 件とも「検証に失敗しました」になる（理由は表示されない）。`archive` の取得元を受け付けないためと推定している（組織への同期の文書は、受け付ける取得元に `archive` を挙げていない）。チャットはプラグインのローカルの MCP サーバーを無視するので、入っても skill しか使えない。クラウドのセッション（Code タブのクラウドの環境）にはアカウントのプラグインしか届かず、使えなかった。デスクトップアプリの Code タブのローカルのセッションでは動いた。
 - macOS と Windows のビルドは CI で通り、各ランナーで `initialize` に応答した。Claude Code から使えるかは、macOS では確かめた。Linux と Windows は実機で確かめる。macOS の x86_64 は Intel のランナー（`macos-15-intel`）でビルドしている。GitHub は macOS 15 のイメージの終了（2027 年秋）で Intel のランナーをやめる予定なので、その前に arm64 からのクロスビルドに移る。
 - 同じマーケットプレイスに、`plugin.json` の `name` が同じプラグインを 2 つ並べてよいかは、文書に無い。両方を有効にすると、コンポーネントがぶつかる恐れがある。利用者が入れるのはどちらか一方の前提。
-- マーケットプレイスの名前（`lyricfit`）は仮称に従っている。プロダクト名を決めたら、マーケットプレイスとプラグインの名前も変える。利用者は入れ直しになる。
 - Windows での MCP サーバーの起動。`.mcp.json` の `command` には、`.exe` を付けたパス（`${CLAUDE_PLUGIN_ROOT}/server/lyricfit-mcp.exe`）を書いている。`.exe` を省けるか、Windows の実機で動くかは、文書に無く、未確認。
 - プラグインの MCP サーバーの作業ディレクトリは、Claude Code の文書に書かれていない。skill は絶対パスで渡す前提にしている。
 - README の `claude mcp add` で登録したサーバーと、プラグインのサーバーは別物として並ぶ（同じツールが 2 組見える）。どちらか一方にする運用で、いまは対処していない。
 - skill の書き直しの上限（3 回）と、セクション単位での確認の大きさが、実際の曲で妥当か。使ってみてから見直す。
-- プロダクト名（仮称 lyricfit）。
 - 実際に使うプロジェクトの曲の、言語・ジャンル・テンポ。MIDI で書き出せる状態か。
