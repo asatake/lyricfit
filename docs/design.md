@@ -507,8 +507,10 @@ MusicXML の実装時（2026-12-10）に確かめたこと:
 ```
 plugin/
   .claude-plugin/plugin.json   # name: lyricfit。network.hosts は空
-  .mcp.json                    # サーバー名 lyricfit。${CLAUDE_PLUGIN_ROOT}/bin/lyricfit-mcp を起動する
-  bin/                         # ビルドしたバイナリを手でコピーする（コミットしない）
+  .mcp.json                    # サーバー名 lyricfit。sh で ${CLAUDE_PLUGIN_ROOT}/server/run.sh を起動する
+  server/
+    run.sh                     # OS と CPU を見て、下のどれかを exec する
+    <OS>-<CPU>/lyricfit-mcp    # darwin-arm64、darwin-x86_64、linux-x86_64。開発中は手でコピーする（コミットしない）
   skills/write-lyrics/
     SKILL.md                   # 作詞の手順。/lyricfit:write-lyrics で呼ぶ
     violations.md              # 違反コードごとの直し方

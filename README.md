@@ -33,11 +33,12 @@ MCP サーバーと作詞の skill を、Claude Code のプラグインとして
 
 ```sh
 cargo build --release -p lyricfit-mcp
-install -D target/release/lyricfit-mcp plugin/bin/lyricfit-mcp
+install -D target/release/lyricfit-mcp plugin/server/linux-x86_64/lyricfit-mcp
 claude --plugin-dir ./plugin
 ```
 
-- `plugin/bin/` はコミットしない。ビルドし直したら、コピーもし直す。
+- 実行ファイルは `plugin/server/<OS>-<CPU>/lyricfit-mcp` に置く。`<OS>-<CPU>` は `darwin-arm64`、`darwin-x86_64`、`linux-x86_64` のどれか。`plugin/server/run.sh` が、OS と CPU を見てどれを起動するかを選ぶ。
+- `plugin/server/` の下のディレクトリはコミットしない。ビルドし直したら、コピーもし直す。
 - Claude Code の中で `/lyricfit:write-lyrics /絶対パス/vocal.mid` と打つと、作詞を始める。「この MIDI に歌詞を付けたい」と頼んでも呼ばれる。
 - skill は、聞き取り、フレーズの確認、イメージのメモ、フィット、`check_lyrics` での確認と書き直し（セクションごとに 3 回まで）、書き出しの順に進める。手順は `plugin/skills/write-lyrics/SKILL.md`。
 - 確認: Claude Code の中で `/mcp` に、プラグインの lyricfit のサーバーが出る。

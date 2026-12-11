@@ -1,3 +1,4 @@
 /target/
 /fixtures/private/
-/plugin/bin/
+/plugin/server/*/
+/dist/
